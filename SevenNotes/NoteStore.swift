@@ -1,0 +1,77 @@
+import Foundation
+import Observation
+
+/// 7枚のメモの中身を持ち、端末内のテキストファイルに自動保存する。
+///
+/// 1枚 = 1ファイル（UTF-8 のプレーンテキスト）。Documents/Notes/note-1.txt 〜 note-7.txt。
+/// 枚数は最初から7で固定。増やす・減らす手段は持たない。
+@Observable
+final class NoteStore {
+    static let noteCount = 7
+    /// 打つのを止めてから保存するまでの時間
+    static let saveDelay: Duration = .milliseconds(500)
+
+    private(set) var texts: [String]
+
+    /// いま開いているメモの番号（0〜6）。次に起動したときもここから始まる。
+    var selected: Int {
+        didSet { defaults.set(selected, forKey: Self.selectedKey) }
+    }
+
+    @ObservationIgnored private let directory: URL
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var pendingSaves: [Int: Task<Void, Never>] = [:]
+    @ObservationIgnored private var unsaved: Set<Int> = []
+
+    private static let selectedKey = "selectedNote"
+
+    static var defaultDirectory: URL {
+        URL.documentsDirectory.appending(path: "Notes", directoryHint: .isDirectory)
+    }
+
+    static func fileURL(for index: Int, in directory: URL) -> URL {
+        directory.appending(path: "note-\(index + 1).txt")
+    }
+
+    init(directory: URL = NoteStore.defaultDirectory, defaults: UserDefaults = .standard) {
+        self.directory = directory
+        self.defaults = defaults
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        texts = (0..<Self.noteCount).map { index in
+            (try? String(contentsOf: Self.fileURL(for: index, in: directory), encoding: .utf8)) ?? ""
+        }
+        let saved = defaults.integer(forKey: Self.selectedKey)
+        selected = (0..<Self.noteCount).contains(saved) ? saved : 0
+    }
+
+    /// 中身を書き換え、少し待ってから保存する（打っている間は保存を先送りする）。
+    func setText(_ text: String, for index: Int) {
+        guard texts[index] != text else { return }
+        texts[index] = text
+        unsaved.insert(index)
+        pendingSaves[index]?.cancel()
+        pendingSaves[index] = Task { [weak self] in
+            try? await Task.sleep(for: Self.saveDelay)
+            guard !Task.isCancelled else { return }
+            self?.save(index)
+        }
+    }
+
+    /// 待たずにすぐ保存する（切り替え・アプリを離れるとき）。
+    func save(_ index: Int) {
+        pendingSaves[index]?.cancel()
+        pendingSaves[index] = nil
+        guard unsaved.contains(index) else { return }
+        do {
+            try texts[index].write(
+                to: Self.fileURL(for: index, in: directory), atomically: true, encoding: .utf8)
+            unsaved.remove(index)
+        } catch {
+            print("メモ\(index + 1)を保存できませんでした: \(error)")
+        }
+    }
+
+    func saveAll() {
+        for index in 0..<Self.noteCount { save(index) }
+    }
+}
