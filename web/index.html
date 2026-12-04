@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="七枚">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#F5F3EE" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#151516" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="メモを7枚までしか置けないメモ帳">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <title>七枚</title>
+</head>
+<body>
+  <main class="app">
+    <div id="writing" class="writing">
+      <!-- 本文の欄は app.js がメモごとに作る -->
+      <div id="notice" class="notice" role="status" hidden>
+        <span id="notice-text"></span>
+        <button id="notice-undo" type="button" hidden>元に戻す</button>
+      </div>
+    </div>
+    <nav id="shelf" class="shelf" aria-label="7枚のメモ"></nav>
+  </main>
+
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <p id="sheet-title" class="sheet-title"></p>
+      <div id="sheet-preview" class="sheet-preview"></div>
+      <button id="sheet-copy" type="button">全文をコピー</button>
+      <button id="sheet-clear" type="button" class="danger">中身を消す</button>
+      <button type="button" data-close>閉じる</button>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

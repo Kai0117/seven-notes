@@ -1,0 +1,247 @@
+:root {
+  --paper: #f5f3ee;
+  --sheet: #ffffff;
+  --ink: #1f2023;
+  --ink-soft: rgba(31, 32, 35, 0.45);
+  --ink-line: rgba(31, 32, 35, 0.18);
+  --accent: #2f4a7a;
+  --danger: #c4372f;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #151516;
+    --sheet: #272728;
+    --ink: #eceae4;
+    --ink-soft: rgba(236, 234, 228, 0.45);
+    --ink-line: rgba(236, 234, 228, 0.18);
+    --accent: #9db4dd;
+    --danger: #ff6b5f;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  /* 欧文は San Francisco、和文はヒラギノ角ゴ。lang="ja" と合わせて日本の字形で出す */
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+    "Noto Sans JP", "Yu Gothic", sans-serif;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* 画面全体。キーボードが出たら、その上に収まるよう app.js が高さを合わせる */
+.app {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--app-top, 0px);
+  height: var(--app-height, 100dvh);
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  background: var(--paper);
+}
+
+.writing {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 本文の欄はメモごとに1つ。重ねて置き、開いているものだけ見せる。
+   （visibility で隠すと、iPhone では見えている欄にも文字が入らなくなる） */
+.editor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 17px; /* 16px 以上にしておくと、入力時に勝手に拡大されない */
+  line-height: 1.7;
+  padding: 20px 23px 32px;
+  caret-color: var(--accent);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.editor:not([data-open]) {
+  display: none;
+}
+
+/* 下の棚：7枚の小さな紙 */
+.shelf {
+  display: flex;
+  padding: 10px 8px calc(4px + var(--bottom-inset, env(safe-area-inset-bottom)));
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.page {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 58px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.paper {
+  display: flex;
+  flex-direction: column;
+  gap: 2.6px;
+  width: 36px;
+  height: 46px;
+  padding: 5px;
+  overflow: hidden;
+  border: 0.75px solid var(--ink-line);
+  border-radius: 6px;
+  background: var(--sheet);
+  transition: transform 0.2s ease-out;
+}
+
+.page[aria-current="true"] {
+  color: var(--ink);
+}
+
+.page[aria-current="true"] .paper {
+  border: 1.5px solid var(--ink);
+  padding: 4.25px;
+  transform: translateY(-5px);
+}
+
+.paper i {
+  display: block;
+  flex: none;
+  height: 1.6px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.paper i.gap {
+  background: transparent;
+}
+
+/* 数秒だけ出るお知らせ */
+.notice {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.notice button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+}
+
+/* 紙を長押ししたときのシート */
+.sheet {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  z-index: 10;
+}
+
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.sheet-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 18px 18px 0 0;
+  background: var(--paper);
+}
+
+.sheet-title {
+  margin: 0 4px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.sheet-preview {
+  max-height: 40vh;
+  overflow: auto;
+  margin-bottom: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--sheet);
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sheet-preview.empty {
+  color: var(--ink-soft);
+}
+
+.sheet-panel button {
+  min-height: 50px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sheet);
+  font-size: 17px;
+}
+
+.sheet-panel button.danger {
+  color: var(--danger);
+}
+
+.sheet-panel button:disabled {
+  opacity: 0.4;
+}
