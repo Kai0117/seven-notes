@@ -114,7 +114,7 @@ python3 -m http.server 8787 --directory web
 Web 版のテスト（「かたち」の計算）：
 
 ```bash
-node --test tests/web
+node --test tests/web/*.test.mjs
 ```
 
 ## 自分の iPhone に入れる（無料の Apple ID で）
