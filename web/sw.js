@@ -3,7 +3,7 @@
 // （古い版と新しい版のファイルが混ざらないように）。
 // メモの中身はここでは扱わない（localStorage にある）。
 
-const CACHE = "seven-notes-v3";
+const CACHE = "seven-notes-v4";
 const FILES = [
   "./",
   "./index.html",
