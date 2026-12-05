@@ -9,7 +9,7 @@
 // 切り替えは「見せる欄を替えて、フォーカスを移す」だけで行う。フォーカスが移ると
 // 変換中の文字はその欄で確定する。
 
-import { silhouette } from "./silhouette.js";
+import { countChars } from "./count.js";
 
 const COUNT = 7;
 const STORAGE_KEY = "seven-notes:v1";
@@ -17,7 +17,8 @@ const SAVE_DELAY = 400; // 打つのを止めてから保存するまで（ミ�
 const LONG_PRESS = 450; // 長押しとみなすまで（ミリ秒）
 
 const writing = document.getElementById("writing");
-const shelf = document.getElementById("shelf");
+const ribbons = document.getElementById("ribbons");
+const countLabel = document.getElementById("count");
 const notice = document.getElementById("notice");
 const noticeText = document.getElementById("notice-text");
 const noticeUndo = document.getElementById("notice-undo");
@@ -105,6 +106,7 @@ function buildEditors() {
     const area = document.createElement("textarea");
     area.className = "editor";
     area.setAttribute("aria-label", `${index + 1}枚目の本文`);
+    area.style.caretColor = `var(--c${index + 1})`; // カーソルはその枚の紐の色
     area.value = state.notes[index];
     area.addEventListener("compositionstart", () => {
       composing = true;
@@ -134,7 +136,7 @@ function replaceText(index, text) {
 // ---- 操作 -------------------------------------------------------------------
 
 /**
- * 紙に指が触れた瞬間に呼ぶ。変換中なら、ここで一度フォーカスを外して確定させる。
+ * 紐に指が触れた瞬間に呼ぶ。変換中なら、ここで一度フォーカスを外して確定させる。
  * iPhone では、変換中のままフォーカスを別の欄へ移すと、確定の処理があとから届いて
  * フォーカスが外れてしまう。指が離れるまでの間に確定を済ませておき、
  * 離れたとき（select）にあらためてフォーカスを移す。
@@ -207,57 +209,55 @@ function restore(index, text) {
   hideNotice();
 }
 
-// ---- 下の棚 -----------------------------------------------------------------
+// ---- 上のしおり紐 -------------------------------------------------------------
+//
+// 7本の紐は同じ長さで、開いている枚の紐だけが長く垂れる。
+// 色は枚ごとに決まっている。空の枚の紐は薄い。
 
 const pages = [];
-let columns = 40;
 
-function buildShelf() {
+function buildRibbons() {
   for (let index = 0; index < COUNT; index++) {
     const page = document.createElement("button");
     page.type = "button";
     page.className = "page";
-    const paper = document.createElement("span");
-    paper.className = "paper";
-    page.append(paper);
+    page.style.setProperty("--c", `var(--c${index + 1})`);
+    const ribbon = document.createElement("span");
+    ribbon.className = "ribbon";
+    page.append(ribbon);
     attachPress(page, index);
     pages.push(page);
-    shelf.append(page);
+    ribbons.append(page);
   }
 }
 
 function renderPage(index) {
   const text = state.notes[index];
-  const lines = silhouette(text, columns).map((row) => {
-    const line = document.createElement("i");
-    if (row === null) line.className = "gap";
-    else line.style.width = `max(4px, ${(row * 100).toFixed(1)}%)`;
-    return line;
-  });
-  pages[index].firstChild.replaceChildren(...lines);
-  pages[index].setAttribute(
-    "aria-label",
-    `${index + 1}枚目：${text.trim() === "" ? "白紙" : text.trim().slice(0, 40)}`,
-  );
+  const empty = text.trim() === "";
+  pages[index].toggleAttribute("data-empty", empty);
+  pages[index].setAttribute("aria-label", `${index + 1}枚目：${empty ? "白紙" : text.trim().slice(0, 40)}`);
+  if (index === state.selected) renderCount();
 }
 
 function renderSelection() {
   pages.forEach((page, index) => {
     page.setAttribute("aria-current", index === state.selected ? "true" : "false");
   });
+  paintScreen();
+  renderCount();
 }
 
-/** 本文1行に入る幅（半角1・全角2で数える）を、いまの画面幅から測る */
-function measureColumns() {
-  const editor = currentEditor();
-  const style = getComputedStyle(editor);
-  const width = editor.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-  const size = parseFloat(style.fontSize) || 17;
-  return Math.max(10, Math.floor(width / size) * 2);
+/** 紙の色を、開いている枚の紐の色に合わせる（混ぜ方は style.css の --screen） */
+function paintScreen() {
+  document.documentElement.style.setProperty("--tint", `var(--c${state.selected + 1})`);
 }
 
-function renderShelf() {
-  columns = measureColumns();
+/** 下の字数（開いている枚の） */
+function renderCount() {
+  countLabel.textContent = `${countChars(state.notes[state.selected])}字`;
+}
+
+function renderRibbons() {
   for (let index = 0; index < COUNT; index++) renderPage(index);
   renderSelection();
 }
@@ -405,7 +405,7 @@ noticeUndo.addEventListener("click", () => undoAction?.());
 // ---- 画面の大きさ（キーボード） ------------------------------------------------
 
 // iPhone の Safari では、キーボードが出ても画面の高さが変わらない。
-// 見えている範囲（visualViewport）に合わせて、棚をキーボードのすぐ上に置く。
+// 見えている範囲（visualViewport）に合わせて、画面をキーボードの上に収める。
 function fitToViewport() {
   const viewport = window.visualViewport;
   const height = viewport ? viewport.height : window.innerHeight;
@@ -419,10 +419,7 @@ function fitToViewport() {
 
 window.visualViewport?.addEventListener("resize", fitToViewport);
 window.visualViewport?.addEventListener("scroll", fitToViewport);
-window.addEventListener("resize", () => {
-  fitToViewport();
-  renderShelf();
-});
+window.addEventListener("resize", fitToViewport);
 
 // ---- アプリを離れるとき ---------------------------------------------------------
 
@@ -443,10 +440,10 @@ window.addEventListener("storage", (event) => {
 // ---- はじめ -----------------------------------------------------------------
 
 buildEditors();
-buildShelf();
+buildRibbons();
 currentEditor().dataset.open = "";
 fitToViewport();
-renderShelf();
+renderRibbons();
 
 // iPhone ではタップしないとキーボードが出ないので、パソコンのときだけ最初からカーソルを立てる
 if (window.matchMedia("(pointer: fine)").matches) currentEditor().focus();

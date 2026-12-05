@@ -6,6 +6,17 @@
   --ink-line: rgba(31, 32, 35, 0.18);
   --accent: #2f4a7a;
   --danger: #c4372f;
+  /* 7枚それぞれの色（しおり紐とカーソル）：朱・山吹・萌黄・青竹・藍・菫・紅梅 */
+  --c1: #d2553a;
+  --c2: #e2a03b;
+  --c3: #93a83a;
+  --c4: #4e9e86;
+  --c5: #3d5c9a;
+  --c6: #7b5ca5;
+  --c7: #d47791;
+  /* 書く面の色：紙に、開いている枚の紐の色（--tint。app.js が入れ替える）をうっすら混ぜる */
+  --tint: var(--paper);
+  --screen: color-mix(in srgb, var(--tint) 10%, var(--paper));
   color-scheme: light dark;
 }
 
@@ -18,6 +29,13 @@
     --ink-line: rgba(236, 234, 228, 0.18);
     --accent: #9db4dd;
     --danger: #ff6b5f;
+    --c1: #e2735a;
+    --c2: #e8b25a;
+    --c3: #a9bf55;
+    --c4: #62b49b;
+    --c5: #7393d2;
+    --c6: #a184cc;
+    --c7: #e396ac;
   }
 }
 
@@ -61,7 +79,19 @@ button {
   display: flex;
   flex-direction: column;
   padding-top: env(safe-area-inset-top);
+  /* 地は紙の色のまま。iPhone の Safari は、時計の並ぶ帯などの色をこの地の色から
+     開いたときに一度だけ決め、後から塗り直さない。ここを染めると、別の枚に
+     切り替えたときに帯だけ前の色で残る */
   background: var(--paper);
+}
+
+/* 紐が垂れる綴じ目から下を、開いている枚の色にする */
+.app::before {
+  content: "";
+  position: absolute;
+  inset: env(safe-area-inset-top) 0 0;
+  z-index: -1;
+  background: var(--screen);
 }
 
 .writing {
@@ -95,65 +125,68 @@ button {
   display: none;
 }
 
-/* 下の棚：7枚の小さな紙 */
-.shelf {
+/* 上の綴じ目から垂れる7本のしおり紐。開いている枚の紐だけ長い */
+.ribbons {
+  flex: none;
   display: flex;
-  padding: 10px 8px calc(4px + var(--bottom-inset, env(safe-area-inset-bottom)));
+  justify-content: center;
+  margin: 2px 22px 0;
+  border-top: 1.5px solid var(--ink-line);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 
+/* 紐は細いが、押せる範囲は紐のまわりまで広くとる */
 .page {
-  flex: 1;
   display: flex;
   justify-content: center;
-  align-items: flex-end;
-  min-height: 58px;
+  align-items: flex-start;
+  width: 44px;
+  height: 47px;
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink-soft);
   cursor: pointer;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.paper {
-  display: flex;
-  flex-direction: column;
-  gap: 2.6px;
-  width: 36px;
-  height: 46px;
-  padding: 5px;
-  overflow: hidden;
-  border: 0.75px solid var(--ink-line);
-  border-radius: 6px;
-  background: var(--sheet);
-  transition: transform 0.2s ease-out;
-}
-
-.page[aria-current="true"] {
-  color: var(--ink);
-}
-
-.page[aria-current="true"] .paper {
-  border: 1.5px solid var(--ink);
-  padding: 4.25px;
-  transform: translateY(-5px);
-}
-
-.paper i {
+.ribbon {
   display: block;
-  flex: none;
-  height: 1.6px;
-  border-radius: 1px;
-  background: currentColor;
+  width: 11px;
+  height: 30px;
+  background: var(--c);
+  opacity: 0.8;
+  /* 端を山形に切り欠いた、しおり紐の形 */
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 6px), 0 100%);
+  transition: height 0.2s ease-out, opacity 0.2s ease-out;
 }
 
-.paper i.gap {
-  background: transparent;
+.page[data-empty] .ribbon {
+  opacity: 0.28;
+}
+
+@media (prefers-color-scheme: dark) {
+  /* 暗い紙の上では、空の枚の紐が沈みすぎないように少しだけ濃く */
+  .page[data-empty] .ribbon {
+    opacity: 0.4;
+  }
+}
+
+.page[aria-current="true"] .ribbon {
+  height: 41px;
+  opacity: 1;
+}
+
+/* 下の字数 */
+.foot {
+  flex: none;
+  padding: 4px 26px calc(8px + var(--bottom-inset, env(safe-area-inset-bottom)));
+  font-size: 14px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 /* 数秒だけ出るお知らせ */

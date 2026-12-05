@@ -18,6 +18,7 @@
 </head>
 <body>
   <main class="app">
+    <nav id="ribbons" class="ribbons" aria-label="7枚のメモ"></nav>
     <div id="writing" class="writing">
       <!-- 本文の欄は app.js がメモごとに作る -->
       <div id="notice" class="notice" role="status" hidden>
@@ -25,7 +26,7 @@
         <button id="notice-undo" type="button" hidden>元に戻す</button>
       </div>
     </div>
-    <nav id="shelf" class="shelf" aria-label="7枚のメモ"></nav>
+    <footer class="foot"><span id="count"></span></footer>
   </main>
 
   <div id="sheet" class="sheet" hidden>
