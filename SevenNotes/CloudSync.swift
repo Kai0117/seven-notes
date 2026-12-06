@@ -241,7 +241,7 @@ extension CloudSync: CKSyncEngineDelegate {
             accountDidChange(change)
 
         case .fetchedDatabaseChanges(let changes):
-            // iCloud の設定から七枚のデータが消された：端末の中身を送り直す
+            // iCloud の設定からこのアプリのデータが消された：端末の中身を送り直す
             if changes.deletions.contains(where: { $0.zoneID == Self.zoneID }) {
                 waiting = [:]
                 uploadEverything()

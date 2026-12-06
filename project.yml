@@ -20,7 +20,7 @@ targets:
     info:
       path: SevenNotes/Info.plist
       properties:
-        CFBundleDisplayName: 七枚
+        CFBundleDisplayName: Nanamai
         CFBundleDevelopmentRegion: ja
         CFBundleLocalizations: [ja]
         CFBundleShortVersionString: $(MARKETING_VERSION)

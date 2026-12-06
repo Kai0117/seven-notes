@@ -12,6 +12,8 @@ struct Ribbons: View {
     let onSelect: (Int) -> Void
     let onLocked: (Int) -> Void
     let onCopy: (Int) -> Void
+    /// 共有するときの全文（ほかのアプリへ送る）
+    let shareText: (Int) -> String
     let onClear: (Int) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -59,6 +61,11 @@ struct Ribbons: View {
         .contextMenu {
             Button("全文をコピー", systemImage: "doc.on.doc") { onCopy(index) }
                 .disabled(text.isEmpty)
+            // ほかのアプリへ送る（メモ・メール・メッセージなど）
+            ShareLink(item: shareText(index)) {
+                Label("共有", systemImage: "square.and.arrow.up")
+            }
+            .disabled(text.isEmpty)
             Button("中身を消す", systemImage: "eraser", role: .destructive) { onClear(index) }
                 .disabled(text.isEmpty)
         } preview: {

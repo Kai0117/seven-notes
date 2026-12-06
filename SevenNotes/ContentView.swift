@@ -32,6 +32,7 @@ struct ContentView: View {
                     onSelect: { controller.select($0) },
                     onLocked: { wanted = WantedNote(index: $0) },
                     onCopy: copy,
+                    shareText: { controller.fullText(of: $0) },
                     onClear: clear)
             }
             // 時計や電池の並ぶ一番上の帯まで、開いている枚の色で染める。

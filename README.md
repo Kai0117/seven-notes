@@ -1,6 +1,7 @@
 # 七枚（seven-notes）
 
 メモを7枚までしか置けない、iPhone 用のメモアプリ。自分で毎日使うために作った。
+App Store では **Nanamai - 考えを研ぐ7枚**（ホーム画面の名前は **Nanamai**）として出す。
 iPhone アプリ版（SwiftUI。iCloud で同期し、App Store で公開できる形）と、ケーブルなしでブラウザから使える Web 版がある。
 
 <img src="docs/screenshot.png" width="260" alt="アプリ版：上から7本のしおり紐が垂れ、開いている枚の紐だけ長い。書く面はその紐の色にうっすら染まる"> <img src="docs/screenshot-web.png" width="260" alt="Web 版：上から7本のしおり紐が垂れ、開いている枚の紐だけ長い。書く面はその紐の色にうっすら染まる">
@@ -25,6 +26,7 @@ iPhone アプリ版（SwiftUI。iCloud で同期し、App Store で公開でき�
 - **読むだけ**：本文を下にスワイプするとキーボードが閉じる。
 - **消す**：紐を長押しして「中身を消す」。数秒だけ「元に戻す」が出る。
 - **全文をコピー**：紐を長押しして「全文をコピー」（AIへの指示文を貼り付けるときなど）。
+- **共有**：紐を長押しして「共有」。メモ・メール・メッセージなど、ほかのアプリへ送る（アプリ版だけ）。
 - **4〜7枚目**（iPhone アプリ版）：1〜3枚目は無料。4〜7枚目の紐は、買うまで薄く、下に小さな鍵が出る。押すと購入画面が出て、390円の買い切りで開く。同じ Apple アカウントの iPhone なら、どれでも開く。Web 版は7枚とも無料。
 
 メモに名前は付けない。左から何番目かという**位置**と、紐の**色**で覚える。
@@ -100,7 +102,8 @@ CloudKit なら、iCloud Drive がオフでもサインインしていれば使�
 - `SevenNotes/NoteColors.swift` … 7枚の色と、書く面の染め方（Web 版と同じ値）
 - `SevenNotes/PrivacyInfo.xcprivacy` … プライバシーマニフェスト（追跡なし・集めるデータなし）
 - `scripts/make-icon.swift` … アイコン（紙に朱のしおり紐が1本。Web 版と同じ絵）を作るスクリプト
-- `docs/privacy-policy.md` … App Store に載せるプライバシーポリシーの下書き
+- `docs/app-store.md` … App Store に出すときの決まりごと（掲載文の正本は Claude Doc の申請キット）。スクリーンショットは `docs/app-store/`
+- `web/privacy.html`・`web/support.html` … App Store に載せるプライバシーポリシーとサポートのページ（GitHub Pages で公開）
 
 ## ブラウザで使う（Web 版・ケーブル不要）
 
@@ -225,7 +228,7 @@ node --test tests/web/*.test.mjs
    - **アプリ内課金を作る**：アプリのページの **収益化 › App 内課金 › ＋**。種類は **非消耗型**、参照名「7枚ぜんぶ使う」、製品 ID は **`dev.nanamai.SevenNotes.allnotes`**（コードと1字でも違うと読み込めない）。価格 **390円**。表示名「7枚ぜんぶ使う」、説明「4〜7枚目も書けるようになります」。審査用に、購入画面のスクリーンショットを付ける。**最初の審査では、アプリ本体の版のページで、このアプリ内課金も一緒に選んで提出する。**
    - 購入を試す：**ユーザとアクセス › Sandbox › テスター** でテスト用の Apple アカウントを作り、TestFlight の版で買ってみる（お金はかからない）。Xcode から実行したときは `SevenNotes.storekit` の設定で、アカウントなしで試せる。
    - **App のプライバシー**：「データを収集していません」。メモは端末と、その人の iCloud の非公開領域にだけあり、開発者は見られないため。購入は Apple が扱い、開発者は支払いの情報を受け取らない。
-   - **プライバシーポリシーの URL**：`docs/privacy-policy.md` の日付と連絡先を埋めて、どこかに公開する（GitHub のページでもよい）。**サポート URL** も要る。
+   - **プライバシーポリシーの URL**：https://kai0117.github.io/seven-notes/privacy.html 、**サポート URL**：https://kai0117.github.io/seven-notes/support.html （中身は `web/privacy.html`・`web/support.html`。main に push すると公開される）。
    - スクリーンショット（6.9 インチの iPhone）、説明文、キーワード、カテゴリ（「仕事効率化」など）、年齢制限の質問への回答。
 7. **ビルドを送る**：Xcode の実行先を「Any iOS Device (arm64)」にして **Product › Archive** → Organizer で **Distribute App › App Store Connect** → Upload。
 8. **TestFlight で確かめてから審査に出す**：TestFlight で自分の iPhone に入れ、iCloud の同期が本番の環境で動くことを確かめてから、App Store Connect で審査に提出する。
