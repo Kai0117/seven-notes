@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// 画面はこれ1枚だけ。上の綴じ目から7本のしおり紐が垂れ、その下が本文。
+/// 画面はこれ1枚だけ。上から7本のしおり紐が垂れ、その下が本文。
 /// 書く面は、開いている枚の紐の色でうっすら染める。
 struct ContentView: View {
     let store: NoteStore
@@ -34,9 +34,9 @@ struct ContentView: View {
                     onCopy: copy,
                     onClear: clear)
             }
-            // 時計の並ぶ帯は紙の色のまま、綴じ目から下を開いている枚の色にする（Web 版と同じ）
-            .background(Color(NoteColors.screen(store.selected)), ignoresSafeAreaEdges: [.horizontal, .bottom])
-            .background(Color("Paper"), ignoresSafeAreaEdges: .all)
+            // 時計や電池の並ぶ一番上の帯まで、開いている枚の色で染める。
+            // （Web 版は Safari がこの帯を塗り直さないので紙の色のままだが、アプリではその制約がない）
+            .background(Color(NoteColors.screen(store.selected)), ignoresSafeAreaEdges: .all)
             .animation(.easeOut(duration: 0.2), value: notice)
             .sensoryFeedback(.selection, trigger: store.selected)
             .sheet(item: $wanted) { _ in

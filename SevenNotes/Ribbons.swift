@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 画面の上の綴じ目から垂れる、7本のしおり紐（Web 版と同じ形）。
+/// 画面の上から垂れる、7本のしおり紐。綴じ目の線は引かない。
 ///
 /// 紐は枚ごとに色が決まっていて、開いている枚の紐だけ長い。空の枚の紐は薄い。
 /// 買う前の4〜7枚目は、薄い紐の下に小さな鍵を出す。押すと購入画面が出る。
@@ -23,12 +23,6 @@ struct Ribbons: View {
             }
         }
         .frame(maxWidth: .infinity)
-        // 綴じ目の線
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(Color("Ink").opacity(0.18))
-                .frame(height: 1.5)
-        }
         .padding(.horizontal, 22)
         .padding(.top, 2)
         .animation(.easeOut(duration: 0.2), value: selected)
