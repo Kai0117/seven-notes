@@ -19,7 +19,6 @@ struct NoteTextView: UIViewRepresentable {
         textView.smartDashesType = .no
         textView.smartInsertDeleteType = .no
         textView.allowsEditingTextAttributes = false
-        textView.tintColor = UIColor(named: "AccentColor")
         textView.accessibilityIdentifier = "editor"
         textView.accessibilityLabel = "本文"
         controller.attach(textView)

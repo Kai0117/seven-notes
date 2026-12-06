@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// 画面の下に並ぶ7枚の小さな紙。
+/// 画面の上の綴じ目から垂れる、7本のしおり紐（Web 版と同じ形）。
 ///
-/// 名前も色も番号も付けない。左から何番目かという位置と、
-/// 紙に描かれた中身のかたちだけで、どこに何があるかを覚えられるようにする。
-struct Shelf: View {
+/// 紐は枚ごとに色が決まっていて、開いている枚の紐だけ長い。空の枚の紐は薄い。
+/// 名前も番号も付けない。左から何番目かという位置と色で、どこに何があるかを覚える。
+struct Ribbons: View {
     let texts: [String]
     let selected: Int
     let onSelect: (Int) -> Void
     let onCopy: (Int) -> Void
     let onClear: (Int) -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: 0) {
@@ -17,25 +19,37 @@ struct Shelf: View {
                 page(index)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 10)
-        .padding(.bottom, 4)
-        .animation(.spring(duration: 0.25, bounce: 0.2), value: selected)
+        .frame(maxWidth: .infinity)
+        // 綴じ目の線
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Color("Ink").opacity(0.18))
+                .frame(height: 1.5)
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 2)
+        .animation(.easeOut(duration: 0.2), value: selected)
+        .animation(.easeOut(duration: 0.2), value: texts.map(\.isEmpty))
     }
 
     private func page(_ index: Int) -> some View {
         let text = texts[index]
+        let isSelected = index == selected
         return Button {
             onSelect(index)
         } label: {
-            PageThumbnail(rows: Silhouette.rows(of: text), isSelected: index == selected)
-                .frame(maxWidth: .infinity, minHeight: 58)
+            // 紐は細いが、押せる範囲は紐のまわりまで広くとる
+            RibbonShape()
+                .fill(Color(NoteColors.ribbon(index)))
+                .opacity(opacity(isSelected: isSelected, isEmpty: text.isEmpty))
+                .frame(width: 11, height: isSelected ? 41 : 30)
+                .frame(width: 44, height: 47, alignment: .top)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(index + 1)枚目")
         .accessibilityValue(text.isEmpty ? "白紙" : String(text.prefix(40)))
-        .accessibilityAddTraits(index == selected ? .isSelected : [])
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("page-\(index + 1)")
         .contextMenu {
             Button("全文をコピー", systemImage: "doc.on.doc") { onCopy(index) }
@@ -46,43 +60,28 @@ struct Shelf: View {
             NotePreview(text: text)
         }
     }
+
+    private func opacity(isSelected: Bool, isEmpty: Bool) -> Double {
+        if isSelected { return 1 }
+        // 暗い紙の上では、空の枚の紐が沈みすぎないように少しだけ濃く
+        if isEmpty { return colorScheme == .dark ? 0.4 : 0.28 }
+        return 0.8
+    }
 }
 
-/// 小さな紙1枚。中身の各行の長さを細い線で描く。
-struct PageThumbnail: View {
-    let rows: [Double?]
-    let isSelected: Bool
+/// しおり紐1本の形。端を山形に切り欠く。
+nonisolated struct RibbonShape: Shape {
+    var notch: CGFloat = 6
 
-    static let size = CGSize(width: 36, height: 46)
-    private let corner: CGFloat = 5
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
-        Canvas { context, size in
-            let inset: CGFloat = 5
-            let lineHeight: CGFloat = 1.6
-            let gap: CGFloat = 2.6
-            let maxWidth = size.width - inset * 2
-            for (i, row) in rows.enumerated() {
-                guard let row else { continue }
-                let rect = CGRect(
-                    x: inset,
-                    y: inset + CGFloat(i) * (lineHeight + gap),
-                    width: max(4, maxWidth * row),
-                    height: lineHeight)
-                context.fill(
-                    Path(roundedRect: rect, cornerRadius: lineHeight / 2),
-                    with: .color(isSelected ? Color("Ink") : Color("Ink").opacity(0.45)))
-            }
-        }
-        .frame(width: Self.size.width, height: Self.size.height)
-        .background(shape.fill(Color("Sheet")))
-        .overlay(
-            shape.strokeBorder(
-                isSelected ? Color("Ink") : Color("Ink").opacity(0.18),
-                lineWidth: isSelected ? 1.5 : 0.75)
-        )
-        .offset(y: isSelected ? -5 : 0)
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY - notch))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
     }
 }
 

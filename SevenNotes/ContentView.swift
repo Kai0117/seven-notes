@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// 画面はこれ1枚だけ。上が本文、下が7枚の棚。
+/// 画面はこれ1枚だけ。上の綴じ目から7本のしおり紐が垂れ、その下が本文。
+/// 書く面は、開いている枚の紐の色でうっすら染める。
 struct ContentView: View {
     let store: NoteStore
     let controller: EditorController
@@ -20,15 +21,17 @@ struct ContentView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Shelf(
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Ribbons(
                     texts: store.texts,
                     selected: store.selected,
                     onSelect: { controller.select($0) },
                     onCopy: copy,
                     onClear: clear)
             }
-            .background(Color("Paper").ignoresSafeArea())
+            // 時計の並ぶ帯は紙の色のまま、綴じ目から下を開いている枚の色にする（Web 版と同じ）
+            .background(Color(NoteColors.screen(store.selected)), ignoresSafeAreaEdges: [.horizontal, .bottom])
+            .background(Color("Paper"), ignoresSafeAreaEdges: .all)
             .animation(.easeOut(duration: 0.2), value: notice)
             .sensoryFeedback(.selection, trigger: store.selected)
             .task(id: notice) {

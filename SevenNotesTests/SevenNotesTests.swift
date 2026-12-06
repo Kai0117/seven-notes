@@ -62,31 +62,26 @@ struct NoteStoreTests {
     }
 }
 
-struct SilhouetteTests {
-    @Test func 空のメモは白紙() {
-        #expect(Silhouette.rows(of: "").isEmpty)
-        #expect(Silhouette.rows(of: "\n\n").isEmpty)
+// MARK: - しおり紐の色
+
+struct NoteColorsTests {
+    @Test func 紐の色はWeb版と同じ() {
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        var (r, g, b, a): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        NoteColors.ribbon(0).resolvedColor(with: light).getRed(&r, green: &g, blue: &b, alpha: &a)
+        #expect(Int((r * 255).rounded()) == 0xd2)
+        #expect(Int((g * 255).rounded()) == 0x55)
+        #expect(Int((b * 255).rounded()) == 0x3a)
     }
 
-    @Test func 全角は半角の2倍の長さ() {
-        let rows = Silhouette.rows(of: "牛乳\nmilk", columns: 42)
-        #expect(rows == [4.0 / 42, 4.0 / 42])
-    }
-
-    @Test func 空行はすき間として残る() {
-        let rows = Silhouette.rows(of: "a\n\nb", columns: 10)
-        #expect(rows == [0.1, nil, 0.1])
-    }
-
-    @Test func 長い行は折り返して数える() {
-        let text = String(repeating: "あ", count: 25)  // 50 / 42
-        let rows = Silhouette.rows(of: text, columns: 42)
-        #expect(rows == [1, 8.0 / 42])
-    }
-
-    @Test func 描くのは上から9行まで() {
-        let text = (1...30).map { "\($0)" }.joined(separator: "\n")
-        #expect(Silhouette.rows(of: text).count == Silhouette.maxRows)
+    @Test func 書く面は紙に紐の色を1割混ぜる() {
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        var (r, g, b, a): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        NoteColors.screen(0).resolvedColor(with: light).getRed(&r, green: &g, blue: &b, alpha: &a)
+        // 紙 #f5f3ee と朱 #d2553a を 9:1
+        #expect(abs(r * 255 - (0xf5 * 0.9 + 0xd2 * 0.1)) < 1)
+        #expect(abs(g * 255 - (0xf3 * 0.9 + 0x55 * 0.1)) < 1)
+        #expect(abs(b * 255 - (0xee * 0.9 + 0x3a * 0.1)) < 1)
     }
 }
 
