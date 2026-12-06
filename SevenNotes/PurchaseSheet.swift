@@ -18,7 +18,7 @@ struct PurchaseSheet: View {
             .padding(.bottom, 22)
             .accessibilityHidden(true)
 
-            Text("7枚ぜんぶ使う")
+            Text("7枚全部使う。")
                 .font(Font(EditorController.titleFont))
                 .padding(.bottom, 10)
 
