@@ -25,6 +25,7 @@ iPhone アプリ版（SwiftUI。iCloud で同期し、App Store で公開でき�
 - **読むだけ**：本文を下にスワイプするとキーボードが閉じる。
 - **消す**：紐を長押しして「中身を消す」。数秒だけ「元に戻す」が出る。
 - **全文をコピー**：紐を長押しして「全文をコピー」（AIへの指示文を貼り付けるときなど）。
+- **4〜7枚目**（iPhone アプリ版）：1〜3枚目は無料。4〜7枚目の紐は、買うまで薄く、下に小さな鍵が出る。押すと購入画面が出て、390円の買い切りで開く。同じ Apple アカウントの iPhone なら、どれでも開く。Web 版は7枚とも無料。
 
 メモに名前は付けない。左から何番目かという**位置**と、紐の**色**で覚える。
 
@@ -93,6 +94,9 @@ CloudKit なら、iCloud Drive がオフでもサインインしていれば使�
 - `SevenNotes/EditorController.swift` … 本文と保存のあいだ（変換中の扱い、タイトルの大きさはここ）
 - `SevenNotes/NoteTextView.swift` … 本文の欄（「タイトル」の薄い字、外付けキーボードの ↑）
 - `SevenNotes/Ribbons.swift` … 上のしおり紐、長押しの下見
+- `SevenNotes/Purchases.swift` … 4〜7枚目を開く買い切りの購入（StoreKit 2）
+- `SevenNotes/PurchaseSheet.swift` … 鍵の紐を押すと出る購入画面
+- `SevenNotes.storekit` … 手元でお金を払わずに購入を試す設定（Xcode から実行したときと、テストでだけ使う）
 - `SevenNotes/NoteColors.swift` … 7枚の色と、書く面の染め方（Web 版と同じ値）
 - `SevenNotes/PrivacyInfo.xcprivacy` … プライバシーマニフェスト（追跡なし・集めるデータなし）
 - `scripts/make-icon.swift` … アイコン（紙に朱のしおり紐が1本。Web 版と同じ絵）を作るスクリプト
@@ -203,7 +207,7 @@ node --test tests/web/*.test.mjs
 
 ## App Store で公開する（Apple のサイトでやること）
 
-コードの側で揃えてあるもの：iCloud（CloudKit）とプッシュ通知の設定（`SevenNotes/SevenNotes.entitlements`）、もう1台からの知らせを受ける設定（Background Modes › Remote notifications）、プライバシーマニフェスト（`SevenNotes/PrivacyInfo.xcprivacy`）、アイコン、版の番号（`MARKETING_VERSION` 1.0、ビルド番号 `CURRENT_PROJECT_VERSION` 1）、暗号化の申告（`ITSAppUsesNonExemptEncryption` = NO）。
+コードの側で揃えてあるもの：4〜7枚目を開くアプリ内課金（製品 ID `dev.nanamai.SevenNotes.allnotes`、非消耗型、購入を復元のボタンつき）、iCloud（CloudKit）とプッシュ通知の設定（`SevenNotes/SevenNotes.entitlements`）、もう1台からの知らせを受ける設定（Background Modes › Remote notifications）、プライバシーマニフェスト（`SevenNotes/PrivacyInfo.xcprivacy`）、アイコン、版の番号（`MARKETING_VERSION` 1.0、ビルド番号 `CURRENT_PROJECT_VERSION` 1）、暗号化の申告（`ITSAppUsesNonExemptEncryption` = NO）。
 
 ここから先は、Apple Developer Program に入ったアカウントで自分でやる。
 
@@ -213,8 +217,10 @@ node --test tests/web/*.test.mjs
 4. **CloudKit の型を本番に出す**：[CloudKit Console](https://icloud.developer.apple.com/) で入れ物を選び、**Schema › Deploy Schema Changes…** で開発用の型を本番に出す。**これを忘れると、TestFlight と App Store の版では同期できない**（そちらは本番の環境を使うため）。
 5. **App Store Connect でアプリを作る**：[App Store Connect](https://appstoreconnect.apple.com/) › アプリ › ＋ › 新規 App。プラットフォーム iOS、名前（公開名）、主言語は日本語、バンドル ID、SKU（自分用の管理番号。何でもよい）。
 6. **ページの中身を埋める**：
-   - 価格と、配信する国や地域。
-   - **App のプライバシー**：「データを収集していません」。メモは端末と、その人の iCloud の非公開領域にだけあり、開発者は見られないため。
+   - 価格は **0円（無料）**。配信する国や地域。
+   - **アプリ内課金を作る**：アプリのページの **収益化 › App 内課金 › ＋**。種類は **非消耗型**、参照名「7枚ぜんぶ使う」、製品 ID は **`dev.nanamai.SevenNotes.allnotes`**（コードと1字でも違うと読み込めない）。価格 **390円**。表示名「7枚ぜんぶ使う」、説明「4〜7枚目も書けるようになります」。審査用に、購入画面のスクリーンショットを付ける。**最初の審査では、アプリ本体の版のページで、このアプリ内課金も一緒に選んで提出する。**
+   - 購入を試す：**ユーザとアクセス › Sandbox › テスター** でテスト用の Apple アカウントを作り、TestFlight の版で買ってみる（お金はかからない）。Xcode から実行したときは `SevenNotes.storekit` の設定で、アカウントなしで試せる。
+   - **App のプライバシー**：「データを収集していません」。メモは端末と、その人の iCloud の非公開領域にだけあり、開発者は見られないため。購入は Apple が扱い、開発者は支払いの情報を受け取らない。
    - **プライバシーポリシーの URL**：`docs/privacy-policy.md` の日付と連絡先を埋めて、どこかに公開する（GitHub のページでもよい）。**サポート URL** も要る。
    - スクリーンショット（6.9 インチの iPhone）、説明文、キーワード、カテゴリ（「仕事効率化」など）、年齢制限の質問への回答。
 7. **ビルドを送る**：Xcode の実行先を「Any iOS Device (arm64)」にして **Product › Archive** → Organizer で **Distribute App › App Store Connect** → Upload。

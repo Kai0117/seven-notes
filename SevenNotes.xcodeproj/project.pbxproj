@@ -10,11 +10,14 @@
 		01F5B137CA88AF6B7A19C33A /* NoteColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF90C253B51A39ACE60B4C5F /* NoteColors.swift */; };
 		1A79A8F469645A3EC5797081 /* Ribbons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 157C78B9FD4D205102EB226B /* Ribbons.swift */; };
 		1CA2F015DFA425E7E4D86252 /* NoteText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44143EA2D297B03DF6090842 /* NoteText.swift */; };
+		2327A7431590B3A3AE2BC435 /* Purchases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD68ED4D277BEDD475558D7 /* Purchases.swift */; };
 		7B5C3850ECD2ECEE9747D073 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D1A25E7C24F793838A4BB502 /* PrivacyInfo.xcprivacy */; };
 		8055EE49CF605E98DD29D9A9 /* NoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAC823F729878D591093F791 /* NoteStore.swift */; };
+		8DC5A7665C7843F2AE6BBD5C /* PurchaseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 933AB0615E1080C5A348FD50 /* PurchaseSheet.swift */; };
 		AED3AA6608EEB4A58B221EA7 /* NoteTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA6E134A132D2441F6A60FF1 /* NoteTextView.swift */; };
 		CBCA82E44B2EDC53007DAAFC /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08306DD2BAC24CBB567DF87F /* ContentView.swift */; };
 		CC61E56B79437BFF75CF0134 /* EditorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B426A50210FAB30A148F052 /* EditorController.swift */; };
+		D7574F324CDF918BF3CDD17E /* SevenNotes.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 03E0836D4BC7A26F25150CD9 /* SevenNotes.storekit */; };
 		E57E4AD47F32ECD9A9BB34B2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FF970920795F6BDB93252577 /* Assets.xcassets */; };
 		EDD813FA93A96C40FDA68FCB /* SevenNotesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9BB8736B6DA8384D725ABEA /* SevenNotesApp.swift */; };
 		FAAE711E4D65E8EB2724DBCE /* SevenNotesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F3CD11051A4C1A8D468F6D /* SevenNotesTests.swift */; };
@@ -32,12 +35,15 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		03E0836D4BC7A26F25150CD9 /* SevenNotes.storekit */ = {isa = PBXFileReference; path = SevenNotes.storekit; sourceTree = "<group>"; };
 		08306DD2BAC24CBB567DF87F /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		157C78B9FD4D205102EB226B /* Ribbons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ribbons.swift; sourceTree = "<group>"; };
+		1DD68ED4D277BEDD475558D7 /* Purchases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Purchases.swift; sourceTree = "<group>"; };
 		44143EA2D297B03DF6090842 /* NoteText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteText.swift; sourceTree = "<group>"; };
 		75F3CD11051A4C1A8D468F6D /* SevenNotesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SevenNotesTests.swift; sourceTree = "<group>"; };
 		79050A831AA43770B4205063 /* CloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSync.swift; sourceTree = "<group>"; };
 		8B426A50210FAB30A148F052 /* EditorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorController.swift; sourceTree = "<group>"; };
+		933AB0615E1080C5A348FD50 /* PurchaseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseSheet.swift; sourceTree = "<group>"; };
 		A10EA4C71792EA8E3C0EBC6C /* SevenNotesTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SevenNotesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3852E7350F808BA304AE9FB /* SevenNotes.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SevenNotes.entitlements; sourceTree = "<group>"; };
 		B9BB8736B6DA8384D725ABEA /* SevenNotesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SevenNotesApp.swift; sourceTree = "<group>"; };
@@ -64,6 +70,8 @@
 				44143EA2D297B03DF6090842 /* NoteText.swift */,
 				DA6E134A132D2441F6A60FF1 /* NoteTextView.swift */,
 				D1A25E7C24F793838A4BB502 /* PrivacyInfo.xcprivacy */,
+				1DD68ED4D277BEDD475558D7 /* Purchases.swift */,
+				933AB0615E1080C5A348FD50 /* PurchaseSheet.swift */,
 				157C78B9FD4D205102EB226B /* Ribbons.swift */,
 				B3852E7350F808BA304AE9FB /* SevenNotes.entitlements */,
 				B9BB8736B6DA8384D725ABEA /* SevenNotesApp.swift */,
@@ -74,6 +82,7 @@
 		281EE176689531144C923A7E = {
 			isa = PBXGroup;
 			children = (
+				03E0836D4BC7A26F25150CD9 /* SevenNotes.storekit */,
 				0EFFA6A096A7DCD88BB86E80 /* SevenNotes */,
 				88B6FB2F0D39F0A6175A1DCC /* SevenNotesTests */,
 				78733ACC292D53FCE90774B3 /* Products */,
@@ -105,6 +114,7 @@
 			buildConfigurationList = 16B612E47C9E1FB69A4F083B /* Build configuration list for PBXNativeTarget "SevenNotesTests" */;
 			buildPhases = (
 				9569E0366180A0078137E4C9 /* Sources */,
+				D39C9B107A712B9FAA8BA9E0 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -180,6 +190,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D39C9B107A712B9FAA8BA9E0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D7574F324CDF918BF3CDD17E /* SevenNotes.storekit in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -194,6 +212,8 @@
 				8055EE49CF605E98DD29D9A9 /* NoteStore.swift in Sources */,
 				1CA2F015DFA425E7E4D86252 /* NoteText.swift in Sources */,
 				AED3AA6608EEB4A58B221EA7 /* NoteTextView.swift in Sources */,
+				8DC5A7665C7843F2AE6BBD5C /* PurchaseSheet.swift in Sources */,
+				2327A7431590B3A3AE2BC435 /* Purchases.swift in Sources */,
 				1A79A8F469645A3EC5797081 /* Ribbons.swift in Sources */,
 				EDD813FA93A96C40FDA68FCB /* SevenNotesApp.swift in Sources */,
 			);

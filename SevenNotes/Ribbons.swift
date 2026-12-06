@@ -3,11 +3,14 @@ import SwiftUI
 /// 画面の上の綴じ目から垂れる、7本のしおり紐（Web 版と同じ形）。
 ///
 /// 紐は枚ごとに色が決まっていて、開いている枚の紐だけ長い。空の枚の紐は薄い。
+/// 買う前の4〜7枚目は、薄い紐の下に小さな鍵を出す。押すと購入画面が出る。
 /// 名前も番号も付けない。左から何番目かという位置と色で、どこに何があるかを覚える。
 struct Ribbons: View {
     let texts: [String]
     let selected: Int
+    let isOpen: (Int) -> Bool
     let onSelect: (Int) -> Void
+    let onLocked: (Int) -> Void
     let onCopy: (Int) -> Void
     let onClear: (Int) -> Void
 
@@ -35,20 +38,28 @@ struct Ribbons: View {
     private func page(_ index: Int) -> some View {
         let text = texts[index]
         let isSelected = index == selected
+        let isLocked = !isOpen(index)
         return Button {
-            onSelect(index)
+            if isLocked { onLocked(index) } else { onSelect(index) }
         } label: {
             // 紐は細いが、押せる範囲は紐のまわりまで広くとる
-            RibbonShape()
-                .fill(Color(NoteColors.ribbon(index)))
-                .opacity(opacity(isSelected: isSelected, isEmpty: text.isEmpty))
-                .frame(width: 11, height: isSelected ? 41 : 30)
-                .frame(width: 44, height: 47, alignment: .top)
-                .contentShape(Rectangle())
+            VStack(spacing: 3) {
+                RibbonShape()
+                    .fill(Color(NoteColors.ribbon(index)))
+                    .opacity(isLocked ? 0.3 : opacity(isSelected: isSelected, isEmpty: text.isEmpty))
+                    .frame(width: 11, height: isSelected ? 41 : 30)
+                if isLocked {
+                    Image(systemName: "lock")
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(Color("Ink").opacity(0.4))
+                }
+            }
+            .frame(width: 44, height: 47, alignment: .top)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(index + 1)枚目")
-        .accessibilityValue(text.isEmpty ? "白紙" : String(text.prefix(40)))
+        .accessibilityValue(isLocked ? "購入すると使えます" : text.isEmpty ? "白紙" : String(text.prefix(40)))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("page-\(index + 1)")
         .contextMenu {

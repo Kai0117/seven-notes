@@ -1,0 +1,38 @@
+{
+  "identifier" : "5E1B7C0A",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "390",
+      "familyShareable" : false,
+      "internalID" : "6747380001",
+      "localizations" : [
+        {
+          "description" : "4〜7枚目も書けるようになります",
+          "displayName" : "7枚ぜんぶ使う",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "dev.nanamai.SevenNotes.allnotes",
+      "referenceName" : "7枚ぜんぶ使う",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "ja",
+    "_storefront" : "JPN",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

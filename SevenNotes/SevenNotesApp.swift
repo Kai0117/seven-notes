@@ -5,6 +5,9 @@ struct SevenNotesApp: App {
     @State private var store: NoteStore
     @State private var controller: EditorController
     @State private var sync: CloudSync?
+    // 単体テストの間は App Store に問い合わせない
+    @State private var purchases = Purchases(
+        startsListening: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil)
 
     init() {
         let store = NoteStore()
@@ -20,7 +23,7 @@ struct SevenNotesApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView(store: store, controller: controller, sync: sync)
+            ContentView(store: store, controller: controller, sync: sync, purchases: purchases)
         }
     }
 }

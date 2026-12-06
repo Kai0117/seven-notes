@@ -52,7 +52,11 @@ targets:
   SevenNotesTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [SevenNotesTests]
+    sources:
+      - SevenNotesTests
+      # 手元でお金を払わずに購入を試すための設定。Xcode から実行したときと、テストでだけ使う（ストアの版には入らない）
+      - path: SevenNotes.storekit
+        buildPhase: resources
     dependencies:
       - target: SevenNotes
     settings:
@@ -64,5 +68,7 @@ schemes:
     build:
       targets:
         SevenNotes: all
+    run:
+      storeKitConfiguration: SevenNotes.storekit
     test:
       targets: [SevenNotesTests]

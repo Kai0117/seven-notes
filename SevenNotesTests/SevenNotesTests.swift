@@ -1,4 +1,5 @@
 import CloudKit
+import StoreKitTest
 import Foundation
 import Testing
 import UIKit
@@ -59,6 +60,79 @@ struct NoteStoreTests {
         store.save(1)
         let data = try Data(contentsOf: dir.appending(path: "note-2.txt"))
         #expect(String(decoding: data, as: UTF8.self) == "一行目\n二行目")
+    }
+}
+
+// MARK: - 購入
+
+struct PurchasesTests {
+    @Test func 一から三枚目は無料で四枚目から鍵() {
+        #expect((0..<3).allSatisfy { Purchases.isOpen($0, unlocked: false) })
+        #expect((3..<7).allSatisfy { !Purchases.isOpen($0, unlocked: false) })
+        #expect((0..<7).allSatisfy { Purchases.isOpen($0, unlocked: true) })
+    }
+
+    @Test func 買ったことは端末に覚えていて確かめる前は閉じない() {
+        let defaults = UserDefaults(suiteName: "purchases-\(UUID())")!
+        defaults.set(true, forKey: "allNotesUnlocked")
+        let purchases = Purchases(defaults: defaults, startsListening: false)
+        #expect(purchases.isOpen(6))
+        #expect(!purchases.isConfirmedLocked(6))
+
+        let fresh = Purchases(defaults: UserDefaults(suiteName: "purchases-\(UUID())")!, startsListening: false)
+        #expect(!fresh.isOpen(3))
+        #expect(!fresh.isConfirmedLocked(3))  // App Store に確かめるまでは、開いている枚を閉じない
+    }
+}
+
+/// テスト用の App Store（SevenNotes.storekit）で、本当に買って・返金して・復元する
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct PurchaseFlowTests {
+    @Test func 三百九十円で買うと四枚目から開き返金で閉じ復元で戻る() async throws {
+        let session = try SKTestSession(configurationFileNamed: "SevenNotes")
+        session.resetToDefaultState()
+        session.disableDialogs = true
+        session.clearTransactions()
+
+        let purchases = Purchases(
+            defaults: UserDefaults(suiteName: "flow-\(UUID())")!, startsListening: false)
+        await purchases.loadProduct()
+        let product = try #require(purchases.product)
+        #expect(product.displayPrice.contains("390"))
+        #expect(product.type == .nonConsumable)
+
+        await purchases.refresh()
+        #expect(!purchases.isUnlocked)
+        #expect(purchases.isConfirmedLocked(3))
+
+        // 買ったことにする（単体テストには購入の確認画面を出す場所がないため、テスト用 App Store 側で起こす）
+        _ = try await session.buyProduct(identifier: Purchases.productID)
+        await refresh(purchases, until: true)
+        #expect(purchases.isUnlocked)
+        #expect(purchases.isOpen(6))
+
+        // 入れ直した端末（端末の記録なし）でも、復元で開く
+        let reinstalled = Purchases(
+            defaults: UserDefaults(suiteName: "flow-\(UUID())")!, startsListening: false)
+        #expect(!reinstalled.isUnlocked)
+        await reinstalled.restore()
+        #expect(reinstalled.isUnlocked)
+
+        // 返金されたら閉じる
+        let transaction = try #require(session.allTransactions().first)
+        try session.refundTransaction(identifier: UInt(transaction.identifier))
+        await refresh(purchases, until: false)
+        #expect(!purchases.isUnlocked)
+        #expect(purchases.isConfirmedLocked(3))
+    }
+
+    /// テスト用 App Store の購入の記録は、少し遅れて反映される。変わるまで（最長5秒）数え直す
+    private func refresh(_ purchases: Purchases, until unlocked: Bool) async {
+        for _ in 0..<50 {
+            await purchases.refresh()
+            if purchases.isUnlocked == unlocked { return }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
     }
 }
 

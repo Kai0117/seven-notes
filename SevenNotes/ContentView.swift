@@ -7,10 +7,13 @@ struct ContentView: View {
     let store: NoteStore
     let controller: EditorController
     let sync: CloudSync?
+    let purchases: Purchases
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var wasInBackground = false
     @State private var notice: Notice?
+    /// 購入画面を出しているときの、押された鍵の枚（買えたらそこを開く）
+    @State private var wanted: WantedNote?
 
     var body: some View {
         NoteTextView(controller: controller)
@@ -25,7 +28,9 @@ struct ContentView: View {
                 Ribbons(
                     texts: store.texts,
                     selected: store.selected,
+                    isOpen: { purchases.isOpen($0) },
                     onSelect: { controller.select($0) },
+                    onLocked: { wanted = WantedNote(index: $0) },
                     onCopy: copy,
                     onClear: clear)
             }
@@ -34,6 +39,19 @@ struct ContentView: View {
             .background(Color("Paper"), ignoresSafeAreaEdges: .all)
             .animation(.easeOut(duration: 0.2), value: notice)
             .sensoryFeedback(.selection, trigger: store.selected)
+            .sheet(item: $wanted) { _ in
+                PurchaseSheet(purchases: purchases)
+            }
+            .onChange(of: purchases.isUnlocked) { _, unlocked in
+                // 買えたら、押した枚を開く
+                guard unlocked, let wanted else { return }
+                self.wanted = nil
+                controller.select(wanted.index)
+            }
+            .onChange(of: purchases.isConfirmedLocked(store.selected), initial: true) { _, locked in
+                // 返金などで鍵がかかった枚を開いていたら、1枚目に戻す（中身は消さない）
+                if locked { controller.select(0) }
+            }
             .task(id: notice) {
                 guard let notice else { return }
                 try? await Task.sleep(for: notice.undo == nil ? .seconds(1.5) : .seconds(5))
@@ -73,6 +91,11 @@ struct ContentView: View {
         controller.restore(undo.text, to: undo.index)
         self.notice = nil
     }
+}
+
+struct WantedNote: Identifiable {
+    let index: Int
+    var id: Int { index }
 }
 
 struct Notice: Equatable {
