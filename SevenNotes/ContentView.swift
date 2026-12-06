@@ -5,6 +5,7 @@ import UIKit
 struct ContentView: View {
     let store: NoteStore
     let controller: EditorController
+    let sync: CloudSync?
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var wasInBackground = false
@@ -39,9 +40,13 @@ struct ContentView: View {
                 switch phase {
                 case .inactive, .background:
                     controller.saveVisibleText()
-                    if phase == .background { wasInBackground = true }
+                    if phase == .background {
+                        wasInBackground = true
+                        sync?.sendNow()
+                    }
                 case .active:
-                    // アプリを開き直したら、すぐ書けるようにする
+                    // もう1台で書いた分を取りに行く。アプリを開き直したら、すぐ書けるようにする
+                    sync?.fetchNow()
                     if wasInBackground { controller.focus() }
                     wasInBackground = false
                 @unknown default:

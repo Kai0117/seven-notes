@@ -9,7 +9,7 @@ struct NoteTextView: UIViewRepresentable {
     let controller: EditorController
 
     func makeUIView(context: Context) -> UITextView {
-        let textView = FocusOnLaunchTextView()
+        let textView = NoteEditorView()
         textView.backgroundColor = .clear
         textView.textContainerInset = UIEdgeInsets(top: 20, left: 18, bottom: 32, right: 18)
         textView.alwaysBounceVertical = true
@@ -29,9 +29,45 @@ struct NoteTextView: UIViewRepresentable {
     func updateUIView(_ uiView: UITextView, context: Context) {}
 }
 
-/// 起動して画面に出た瞬間にカーソルを立て、すぐ書けるようにする。
-private final class FocusOnLaunchTextView: UITextView {
+/// 本文の欄。
+/// - 起動して画面に出た瞬間にカーソルを立て、すぐ書けるようにする。
+/// - タイトル（1行目）が空のときは、そこに薄く「タイトル」と出す。
+/// - 外付けキーボードの ↑ を、先に onUpArrow に渡す（本文の頭からタイトルの終わりへ戻るため）。
+final class NoteEditorView: UITextView {
+    var onUpArrow: (() -> Bool)?
+
+    var showsPlaceholder = false {
+        didSet { placeholder.isHidden = !showsPlaceholder }
+    }
+
     private var hasFocusedOnce = false
+
+    private let placeholder: UILabel = {
+        let label = UILabel()
+        label.text = "タイトル"
+        label.font = EditorController.titleFont
+        label.textColor = (UIColor(named: "Ink") ?? .label).withAlphaComponent(0.28)
+        label.isHidden = true
+        label.isAccessibilityElement = false
+        return label
+    }()
+
+    init() {
+        super.init(frame: .zero, textContainer: nil)
+        insertSubview(placeholder, at: 0)  // カーソルより下に
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let left = textContainerInset.left + textContainer.lineFragmentPadding
+        let right = textContainerInset.right + textContainer.lineFragmentPadding
+        let size = placeholder.sizeThatFits(CGSize(width: bounds.width - left - right, height: .greatestFiniteMagnitude))
+        placeholder.frame = CGRect(x: left, y: textContainerInset.top, width: size.width, height: size.height)
+    }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
@@ -40,5 +76,15 @@ private final class FocusOnLaunchTextView: UITextView {
         DispatchQueue.main.async { [weak self] in
             self?.becomeFirstResponder()
         }
+    }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        if presses.count == 1, let key = presses.first?.key, key.keyCode == .keyboardUpArrow,
+            key.modifierFlags.isDisjoint(with: [.shift, .command, .alternate, .control]),
+            onUpArrow?() == true
+        {
+            return
+        }
+        super.pressesBegan(presses, with: event)
     }
 }

@@ -7,8 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1CA2F015DFA425E7E4D86252 /* NoteText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44143EA2D297B03DF6090842 /* NoteText.swift */; };
 		3BC2F62ACFA2955C170BFCEF /* Shelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB025631D3D511DD042AF154 /* Shelf.swift */; };
 		40AA3055669EB20717F29493 /* Silhouette.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8539FEC0B65A2442E03D68C /* Silhouette.swift */; };
+		7B5C3850ECD2ECEE9747D073 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D1A25E7C24F793838A4BB502 /* PrivacyInfo.xcprivacy */; };
 		8055EE49CF605E98DD29D9A9 /* NoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAC823F729878D591093F791 /* NoteStore.swift */; };
 		AED3AA6608EEB4A58B221EA7 /* NoteTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA6E134A132D2441F6A60FF1 /* NoteTextView.swift */; };
 		CBCA82E44B2EDC53007DAAFC /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08306DD2BAC24CBB567DF87F /* ContentView.swift */; };
@@ -16,6 +18,7 @@
 		E57E4AD47F32ECD9A9BB34B2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FF970920795F6BDB93252577 /* Assets.xcassets */; };
 		EDD813FA93A96C40FDA68FCB /* SevenNotesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9BB8736B6DA8384D725ABEA /* SevenNotesApp.swift */; };
 		FAAE711E4D65E8EB2724DBCE /* SevenNotesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F3CD11051A4C1A8D468F6D /* SevenNotesTests.swift */; };
+		FB3687281505BD10BC324652 /* CloudSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79050A831AA43770B4205063 /* CloudSync.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -30,12 +33,16 @@
 
 /* Begin PBXFileReference section */
 		08306DD2BAC24CBB567DF87F /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		44143EA2D297B03DF6090842 /* NoteText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteText.swift; sourceTree = "<group>"; };
 		75F3CD11051A4C1A8D468F6D /* SevenNotesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SevenNotesTests.swift; sourceTree = "<group>"; };
+		79050A831AA43770B4205063 /* CloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSync.swift; sourceTree = "<group>"; };
 		8B426A50210FAB30A148F052 /* EditorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorController.swift; sourceTree = "<group>"; };
 		A10EA4C71792EA8E3C0EBC6C /* SevenNotesTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SevenNotesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AB025631D3D511DD042AF154 /* Shelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shelf.swift; sourceTree = "<group>"; };
+		B3852E7350F808BA304AE9FB /* SevenNotes.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SevenNotes.entitlements; sourceTree = "<group>"; };
 		B9BB8736B6DA8384D725ABEA /* SevenNotesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SevenNotesApp.swift; sourceTree = "<group>"; };
 		C6617812BAC6070D4CE29222 /* SevenNotes.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SevenNotes.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D1A25E7C24F793838A4BB502 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		D8539FEC0B65A2442E03D68C /* Silhouette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Silhouette.swift; sourceTree = "<group>"; };
 		DA6E134A132D2441F6A60FF1 /* NoteTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTextView.swift; sourceTree = "<group>"; };
 		EAC823F729878D591093F791 /* NoteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteStore.swift; sourceTree = "<group>"; };
@@ -48,11 +55,15 @@
 			isa = PBXGroup;
 			children = (
 				FF970920795F6BDB93252577 /* Assets.xcassets */,
+				79050A831AA43770B4205063 /* CloudSync.swift */,
 				08306DD2BAC24CBB567DF87F /* ContentView.swift */,
 				8B426A50210FAB30A148F052 /* EditorController.swift */,
 				F9347244A56ED60965765B99 /* Info.plist */,
 				EAC823F729878D591093F791 /* NoteStore.swift */,
+				44143EA2D297B03DF6090842 /* NoteText.swift */,
 				DA6E134A132D2441F6A60FF1 /* NoteTextView.swift */,
+				D1A25E7C24F793838A4BB502 /* PrivacyInfo.xcprivacy */,
+				B3852E7350F808BA304AE9FB /* SevenNotes.entitlements */,
 				B9BB8736B6DA8384D725ABEA /* SevenNotesApp.swift */,
 				AB025631D3D511DD042AF154 /* Shelf.swift */,
 				D8539FEC0B65A2442E03D68C /* Silhouette.swift */,
@@ -165,6 +176,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E57E4AD47F32ECD9A9BB34B2 /* Assets.xcassets in Resources */,
+				7B5C3850ECD2ECEE9747D073 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -175,9 +187,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FB3687281505BD10BC324652 /* CloudSync.swift in Sources */,
 				CBCA82E44B2EDC53007DAAFC /* ContentView.swift in Sources */,
 				CC61E56B79437BFF75CF0134 /* EditorController.swift in Sources */,
 				8055EE49CF605E98DD29D9A9 /* NoteStore.swift in Sources */,
+				1CA2F015DFA425E7E4D86252 /* NoteText.swift in Sources */,
 				AED3AA6608EEB4A58B221EA7 /* NoteTextView.swift in Sources */,
 				EDD813FA93A96C40FDA68FCB /* SevenNotesApp.swift in Sources */,
 				3BC2F62ACFA2955C170BFCEF /* Shelf.swift in Sources */,
@@ -226,6 +240,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SevenNotes/SevenNotes.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -246,6 +261,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SevenNotes/SevenNotes.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;

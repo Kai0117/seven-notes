@@ -29,6 +29,17 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # iCloud の変更を、もう1台から知らせてもらう（音も表示もない通知）
+        UIBackgroundModes: [remote-notification]
+    # iCloud（CloudKit）。入れ物の名前は「iCloud.」＋バンドル ID（今は iCloud.dev.nanamai.SevenNotes）
+    entitlements:
+      path: SevenNotes/SevenNotes.entitlements
+      properties:
+        aps-environment: development
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.$(CFBundleIdentifier)
+        com.apple.developer.icloud-services:
+          - CloudKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.nanamai.SevenNotes

@@ -1,7 +1,7 @@
 # 七枚（seven-notes）
 
 メモを7枚までしか置けない、iPhone 用のメモアプリ。自分で毎日使うために作った。
-iPhone アプリ版（SwiftUI）と、ケーブルなしでブラウザから使える Web 版がある。
+iPhone アプリ版（SwiftUI。iCloud で同期し、App Store で公開できる形）と、ケーブルなしでブラウザから使える Web 版がある。
 
 <img src="docs/screenshot.png" width="260" alt="アプリ版：上に本文、下に7枚の小さな紙が並ぶ"> <img src="docs/screenshot-web.png" width="260" alt="Web 版：上から7本のしおり紐が垂れ、開いている枚の紐だけ長い。書く面はその紐の色にうっすら染まる">
 
@@ -20,6 +20,7 @@ iPhone アプリ版（SwiftUI）と、ケーブルなしでブラウザから使
 ## 使い方
 
 - **書く**：開くと、前回のメモにカーソルが立っている。そのまま打てる。
+- **タイトル**：1行目がタイトルになり、本文より大きい太字で出る。タイトルで改行すると本文へ移り、本文の頭で Backspace（外付けキーボードなら ↑ も）を押すとタイトルの終わりへ戻る。
 - **切り替える**：7枚の目印（アプリ版は下に並ぶ紙、Web 版は上から垂れるしおり紐）を1回タップ。キーボードは出たまま。
 - **読むだけ**：本文を下にスワイプするとキーボードが閉じる。
 - **消す**：目印を長押しして「中身を消す」。数秒だけ「元に戻す」が出る。
@@ -36,22 +37,66 @@ iPhone アプリ版（SwiftUI）と、ケーブルなしでブラウザから使
 |---|---|
 | 画面 | SwiftUI。本文だけ UIKit の `UITextView` |
 | 保存 | 端末内の `Documents/Notes/note-1.txt` 〜 `note-7.txt`（UTF-8 のプレーンテキスト）。打つのを止めて0.5秒後・切り替え時・アプリを離れるときに自動保存 |
+| 同期 | iCloud（CloudKit の非公開データベース）。同じ Apple アカウントの iPhone どうしで同じ7枚が出る |
 | 対応 | iOS 17 以上の iPhone（縦向き） |
 | 外部ライブラリ | なし |
 
+### iCloud での同期
+
+**しくみ：CloudKit の非公開データベースを、`CKSyncEngine` で使う。** 1枚 = 1レコード（ゾーン `Notes`、種類 `Note`、名前 `note-1`〜`note-7`、項目 `text` に全文）。
+
+ほかの2つの方法をやめた理由：
+
+- **iCloud Drive のファイル**：中身がテキストファイルなので形は合う。ただ、利用者が iCloud Drive をオフにしていると使えない。新しい端末ではファイルが「まだ落としていない」状態で届くので、ダウンロード待ちと書き込みの調整（ファイルコーディネーション）まで自分で扱うことになる。小さな変更を何度も送る使い方では、届くのも遅い。
+- **NSUbiquitousKeyValueStore**：いちばん簡単。ただし全体で 1MB までで、Apple も「設定などの小さな値向けで、書類には使わない」としている。2台で書き換えたときは、どちらが残るかを選べない（後から届いたほうで黙って上書きされる）。
+
+CloudKit なら、iCloud Drive がオフでもサインインしていれば使える。レコードの変更タグで「もう1台が先に書いていた」ことがわかるので、どちらかを黙って捨てずに済む。送れないあいだの待ち・再試行・もう1台からの変更の知らせは、`CKSyncEngine` が引き受ける。
+
+決めたこと：
+
+- **正本は端末の中のファイル。** iCloud はそれを端末どうしで受け渡す置き場。iCloud にサインインしていないときや電波がないときも、今までどおり書けて、つながったら送られる。
+- **前の版からの移し方**：前の版で書いたメモ（`Documents/Notes/` のファイル）はそのまま使う。初めて同期するときに7枚を iCloud に送るだけで、端末の中のファイルは消さない。
+- **新しい iPhone**：同じ Apple アカウントでサインインして入れれば、iCloud の7枚が届く。
+- **2台で同じ枚を書き換えたとき**：中身が消えないことを優先する。
+  1. 片方しか変えていなければ、変えたほうを残す。
+  2. 片方が空なら、空でないほうを残す。
+  3. 片方がもう片方をまるごと含む（書き足しただけ）なら、長いほうを残す。
+  4. どれでもなければ**両方を残す**：この端末の中身の下に「――― もう1台で書いた中身 ―――」という行と、もう1台の中身を足す。いらないほうは自分で消す。
+  - 判断の基準に、最後に iCloud とそろっていたときの中身を覚えておく（`Application Support/iCloud.json`。中身の写しと、レコードの変更タグなど）。
+- **変換中は書き換えない**：開いている枚に、変換中にもう1台の中身が届いたら、変換が終わるまで待ってから入れる。
+- **サインアウトしたとき**：端末の中のメモは消さない。iCloud とのつながりの記録だけ捨て、またサインインしたら、そのときの中身を送り直して合わせる。
+- **別の Apple アカウントに切り替えたとき**：端末の中のメモを、新しいアカウントの iCloud に送る（1台を複数人で使い回すことは考えていない）。
+- **iCloud の設定から七枚のデータを消したとき**：アプリが入っている端末に中身が残っていれば、次に開いたときに送り直す。iCloud からも消したいときは、先にアプリで各枚を空にするか、アプリを削除してから消す。
+- 1枚に入るのは、日本語でおよそ30万字まで（CloudKit の1レコード 1MB の上限）。
+
+### タイトル
+
+1行目をタイトルとして、本文より大きい太字で出す（Web 版と同じく 22pt と 17pt）。保存する形は今までどおり1つの文字列なので、前からあるメモは1行目がそのままタイトルになる。
+
+欄は分けていない。1つの `UITextView` の中で1行目の字の大きさを変えているだけ。欄を2つにすると、行き来するたびにフォーカスが移って変換が切れるため。
+
+- タイトルで改行すると、タイトルを割らずに本文の頭へ移る（変換を確定する Enter では動かない）。
+- 本文の頭で Backspace を押すと、改行を消さずにタイトルの終わりへ戻る。本文が空なら改行ごと消えて、タイトルだけのメモに戻る。外付けキーボードの ↑ でも戻る。
+- タイトルが空のときは、そこに薄く「タイトル」と出る。
+
 日本語のために気をつけたこと：
 
-- 変換中の文字（下線付きの未確定文字）がある間、アプリ側から本文を書き換えない。SwiftUI の再描画のたびに本文を入れ直すと「か」が「kあ」になる類いの不具合が起きるので、本文を書き換えるのは「切り替える」「消す」ときだけにし、その前に変換を確定させる。
+- 変換中の文字（下線付きの未確定文字）がある間、アプリ側から本文を書き換えない。SwiftUI の再描画のたびに本文を入れ直すと「か」が「kあ」になる類いの不具合が起きるので、本文を書き換えるのは「切り替える」「消す」「iCloud から中身が届いた」ときだけにし、その前に変換を確定させるか、変換が終わるまで待つ。タイトルの字の大きさを付け直すのも、変換が終わってから。
 - 和文はヒラギノ角ゴを明示して使う。端末の言語設定に関係なく、漢字が日本の字形で出る。
 - アプリの言語を日本語だけにしてあるので、編集メニューなどのシステムの文言も日本語で出る。
 
 ファイル：
 
-- `SevenNotes/NoteStore.swift` … 7枚の中身と保存
-- `SevenNotes/EditorController.swift` … 本文と保存のあいだ（変換中の扱いはここ）
+- `SevenNotes/NoteStore.swift` … 7枚の中身と、端末の中への保存
+- `SevenNotes/CloudSync.swift` … iCloud（CloudKit）との同期
+- `SevenNotes/NoteText.swift` … タイトルと本文の分け方、2台で書き換えたときの合わせ方
+- `SevenNotes/EditorController.swift` … 本文と保存のあいだ（変換中の扱い、タイトルの大きさはここ）
+- `SevenNotes/NoteTextView.swift` … 本文の欄（「タイトル」の薄い字、外付けキーボードの ↑）
 - `SevenNotes/Shelf.swift` … 下の棚、小さな紙、長押しの下見
 - `SevenNotes/Silhouette.swift` … 中身の「かたち」の計算
-- `scripts/make-icon.swift` … アイコンを作るスクリプト
+- `SevenNotes/PrivacyInfo.xcprivacy` … プライバシーマニフェスト（追跡なし・集めるデータなし）
+- `scripts/make-icon.swift` … アイコン（紙に朱のしおり紐が1本。Web 版と同じ絵）を作るスクリプト
+- `docs/privacy-policy.md` … App Store に載せるプライバシーポリシーの下書き
 
 ## ブラウザで使う（Web 版・ケーブル不要）
 
@@ -91,7 +136,7 @@ iPhone アプリ版（SwiftUI）と、ケーブルなしでブラウザから使
 
 ## 最初の版に入れなかったもの
 
-同期・バックアップ、ファイルアプリからの閲覧、検索・タグ・フォルダ・名前付け・並べ替え・8枚目、フォント選択・文字サイズの設定、Markdown 表示、チェックリスト、ウィジェット、共有、iPad 向けの調整。
+ファイルアプリからの閲覧、検索・タグ・フォルダ・名前付け・並べ替え・8枚目、フォント選択・文字サイズの設定、Markdown 表示、チェックリスト、ウィジェット、共有、iPad 向けの調整。
 
 使ってみて本当に要るとわかったものだけ、あとから考える。
 
@@ -107,7 +152,7 @@ open SevenNotes.xcodeproj
 xcodegen generate
 ```
 
-テスト（保存と「かたち」の計算）：
+テスト（保存、「かたち」の計算、タイトルと本文の分け方、2台で書き換えたときの合わせ方、本文の欄の動き）：
 
 ```bash
 xcodebuild -project SevenNotes.xcodeproj -scheme SevenNotes -destination 'platform=iOS Simulator,name=iPhone 17' test
@@ -125,22 +170,54 @@ Web 版のテスト（字数の数え方）：
 node --test tests/web/*.test.mjs
 ```
 
-## 自分の iPhone に入れる（無料の Apple ID で）
+## 自分の iPhone に入れる
+
+有料の **Apple Developer Program**（年額）が要る。iCloud（CloudKit）と、もう1台からの変更の知らせ（プッシュ通知）は、無料の Apple ID（Personal Team）では署名できないため。
 
 1. Mac の Xcode に Apple ID を登録する：**Xcode › Settings… › Accounts** の左下「＋」→「Apple Account」でサインイン。
-2. `SevenNotes.xcodeproj` を開き、左の一覧の一番上「SevenNotes」→ TARGETS の「SevenNotes」→ **Signing & Capabilities** を開く。
-3. 「Automatically manage signing」にチェックが入った状態で、**Team** に「自分の名前（Personal Team）」を選ぶ。
-   - Bundle Identifier が使えないと言われたら、`dev.nanamai.SevenNotes` の末尾に自分だけの文字を足す（例：`dev.nanamai.SevenNotes.kai`）。
+2. `project.yml` の `settings: base:` に、自分のチームの ID を1行足して、プロジェクトを作り直す（Team ID は developer.apple.com の **Account › Membership details** にある10文字）。
+
+   ```yaml
+   settings:
+     base:
+       DEVELOPMENT_TEAM: ABCDE12345
+   ```
+
+   ```bash
+   xcodegen generate
+   ```
+
+   （Xcode の画面で Team を選んでも動くが、`xcodegen generate` で作り直すと消えるので、ここに書いておく）
+3. `SevenNotes.xcodeproj` を開き、TARGETS の「SevenNotes」→ **Signing & Capabilities** を開く。iCloud の欄の **Containers** に `iCloud.dev.nanamai.SevenNotes` があり、チェックが入っていることを確かめる。赤字なら「＋」で同じ名前の入れ物を作る（入れ物は一度作ると消せない）。
 4. iPhone をケーブルで Mac につなぐ。iPhone に「このコンピュータを信頼しますか？」と出たら「信頼」してパスコードを入れる。
 5. iPhone の**デベロッパモード**をオンにする：**設定 › プライバシーとセキュリティ › デベロッパモード** をオン → 再起動 → 「オンにする」。
    （この項目は、一度 Xcode につないだあとに現れる）
 6. Xcode の上部にある実行先から自分の iPhone を選び、▶︎（⌘R）を押す。
-7. 初回は iPhone 側で「信頼されていないデベロッパ」と出て起動できない。**設定 › 一般 › VPNとデバイス管理** で自分の Apple ID の「Apple Development」を選んで「信頼」する。
-8. ホーム画面の「七枚」から開く。
+7. ホーム画面の「七枚」から開く。
 
 知っておくこと：
 
-- 無料の Apple ID で入れたアプリは **7日で期限が切れて**起動できなくなる。そのときは Mac につないでもう一度 ▶︎ を押せばよい。上書きで入れ直すだけなら**メモの中身は消えない**（アプリを削除すると消える）。
-- 無料の Apple ID で同時に入れておける自作アプリは3つまで。
-- 期限を1年にしたいときは、有料の Apple Developer Program（年額）に入る。
-- メモは iPhone の中だけにある。iPhone 全体の iCloud バックアップには含まれる。
+- 上書きで入れ直すだけなら、メモの中身は消えない。
+- iCloud にサインインしていれば、アプリを削除して入れ直しても、iCloud から7枚が戻ってくる。
+- 2台目の iPhone にも同じように入れると、同じ7枚が出る（片方で書いてから、もう片方を開き直す）。
+
+## App Store で公開する（Apple のサイトでやること）
+
+コードの側で揃えてあるもの：iCloud（CloudKit）とプッシュ通知の設定（`SevenNotes/SevenNotes.entitlements`）、もう1台からの知らせを受ける設定（Background Modes › Remote notifications）、プライバシーマニフェスト（`SevenNotes/PrivacyInfo.xcprivacy`）、アイコン、版の番号（`MARKETING_VERSION` 1.0、ビルド番号 `CURRENT_PROJECT_VERSION` 1）、暗号化の申告（`ITSAppUsesNonExemptEncryption` = NO）。
+
+ここから先は、Apple Developer Program に入ったアカウントで自分でやる。
+
+1. **名前を決める**：バンドル ID（今は `dev.nanamai.SevenNotes`）。iCloud の入れ物の名前は「`iCloud.`＋バンドル ID」で、これも一度作ると変えられない。変えるときは `project.yml` の `bundleIdPrefix` と2つの `PRODUCT_BUNDLE_IDENTIFIER` を直して `xcodegen generate`。
+2. **App ID と iCloud の入れ物を作る**：上の「自分の iPhone に入れる」の 2〜3 をすれば、Xcode が自動で作る（Automatically manage signing のまま）。手で作るなら developer.apple.com の **Certificates, Identifiers & Profiles › Identifiers** で App ID を作り、**iCloud**（CloudKit）と **Push Notifications** をオンにして、**iCloud Containers** で入れ物を作って割り当てる。
+3. **実機で同期を確かめる**：2台に入れて、片方で書いたものがもう片方に届くか見る。このとき CloudKit の開発用の環境に、レコードの型（`Note`、項目 `text`）が自動でできる。
+4. **CloudKit の型を本番に出す**：[CloudKit Console](https://icloud.developer.apple.com/) で入れ物を選び、**Schema › Deploy Schema Changes…** で開発用の型を本番に出す。**これを忘れると、TestFlight と App Store の版では同期できない**（そちらは本番の環境を使うため）。
+5. **App Store Connect でアプリを作る**：[App Store Connect](https://appstoreconnect.apple.com/) › アプリ › ＋ › 新規 App。プラットフォーム iOS、名前（公開名）、主言語は日本語、バンドル ID、SKU（自分用の管理番号。何でもよい）。
+6. **ページの中身を埋める**：
+   - 価格と、配信する国や地域。
+   - **App のプライバシー**：「データを収集していません」。メモは端末と、その人の iCloud の非公開領域にだけあり、開発者は見られないため。
+   - **プライバシーポリシーの URL**：`docs/privacy-policy.md` の日付と連絡先を埋めて、どこかに公開する（GitHub のページでもよい）。**サポート URL** も要る。
+   - スクリーンショット（6.9 インチの iPhone）、説明文、キーワード、カテゴリ（「仕事効率化」など）、年齢制限の質問への回答。
+7. **ビルドを送る**：Xcode の実行先を「Any iOS Device (arm64)」にして **Product › Archive** → Organizer で **Distribute App › App Store Connect** → Upload。
+8. **TestFlight で確かめてから審査に出す**：TestFlight で自分の iPhone に入れ、iCloud の同期が本番の環境で動くことを確かめてから、App Store Connect で審査に提出する。
+
+2回目からは、送る前に `project.yml` の `CURRENT_PROJECT_VERSION`（ビルド番号）を1つ上げる。見た目や機能を変えた版なら `MARKETING_VERSION` も上げる（1.0 → 1.1）。どちらも `xcodegen generate` を忘れずに。

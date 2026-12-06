@@ -4,31 +4,44 @@ import UIKit
 ///
 /// 日本語入力で大事なこと：変換中の文字（下線付きの未確定文字）がある間は、
 /// アプリ側から本文を書き換えない。本文を書き換えるのは「メモを切り替える」
-/// 「中身を消す」ときだけで、その前に必ず変換を確定させる。
+/// 「中身を消す」「iCloud からもう1台の中身が届いた」ときだけで、その前に必ず
+/// 変換を確定させるか、変換が終わるまで待つ。
+///
+/// タイトル：1行目をタイトルとして、本文より大きい太字で出す。欄は分けず、1つの
+/// UITextView の中で1行目の字の大きさを変えているだけ（欄を行き来させると変換が切れるため）。
 final class EditorController: NSObject, UITextViewDelegate {
     let store: NoteStore
     private weak var textView: UITextView?
     /// メモごとのカーソル位置（アプリを開いている間だけ覚える）
     private var selections: [Int: NSRange] = [:]
+    /// 変換が終わったときに呼ぶ（iCloud から届いて待たせていた中身を入れるため）
+    var onIdle: (() -> Void)?
 
     init(store: NoteStore) {
         self.store = store
+        super.init()
+        store.didReceive = { [weak self] index in self?.storeDidReceive(index) }
     }
 
     // MARK: 見た目
 
-    /// 欧文は San Francisco、和文はヒラギノ角ゴ。
+    /// 本文の字。欧文は San Francisco、和文はヒラギノ角ゴ。
     /// 和文フォントを明示しておくと、端末の言語設定に関係なく日本の字形で表示される。
-    static let font: UIFont = {
-        let size: CGFloat = 17
-        let japanese = UIFontDescriptor(fontAttributes: [.name: "HiraginoSans-W3"])
-        let descriptor = UIFont.systemFont(ofSize: size).fontDescriptor
-            .addingAttributes([.cascadeList: [japanese]])
-        return UIFontMetrics(forTextStyle: .body)
-            .scaledFont(for: UIFont(descriptor: descriptor, size: size))
-    }()
+    static let font = makeFont(size: 17, weight: .regular, japanese: "HiraginoSans-W3", style: .body)
+    /// タイトル（1行目）の字。本文より大きい太字（Web 版は 22px と 17px）
+    static let titleFont = makeFont(
+        size: 22, weight: .bold, japanese: "HiraginoSans-W6", style: .title2)
 
     static let lineSpacing: CGFloat = 8
+
+    private static func makeFont(
+        size: CGFloat, weight: UIFont.Weight, japanese: String, style: UIFont.TextStyle
+    ) -> UIFont {
+        let cascade = UIFontDescriptor(fontAttributes: [.name: japanese])
+        let descriptor = UIFont.systemFont(ofSize: size, weight: weight).fontDescriptor
+            .addingAttributes([.cascadeList: [cascade]])
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(descriptor: descriptor, size: size))
+    }
 
     static var attributes: [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
@@ -40,16 +53,40 @@ final class EditorController: NSObject, UITextViewDelegate {
         ]
     }
 
+    static var titleAttributes: [NSAttributedString.Key: Any] {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineSpacing = 4
+        paragraph.paragraphSpacing = 12
+        return [
+            .font: titleFont,
+            .foregroundColor: UIColor(named: "Ink") ?? .label,
+            .paragraphStyle: paragraph,
+        ]
+    }
+
+    /// 中身に、タイトルと本文の字の大きさを付ける
+    static func styled(_ text: String) -> NSAttributedString {
+        let result = NSMutableAttributedString(string: text, attributes: attributes)
+        result.setAttributes(titleAttributes, range: NoteText.titleParagraph(in: text as NSString))
+        return result
+    }
+
     // MARK: つなぐ
 
     func attach(_ textView: UITextView) {
         self.textView = textView
         textView.delegate = self
+        (textView as? NoteEditorView)?.onUpArrow = { [weak self] in self?.upArrow() ?? false }
         show(store.selected)
     }
 
     func focus() {
         textView?.becomeFirstResponder()
+    }
+
+    /// その枚が変換中かどうか
+    func isComposing(in index: Int) -> Bool {
+        index == store.selected && textView?.markedTextRange != nil
     }
 
     // MARK: 操作
@@ -113,8 +150,7 @@ final class EditorController: NSObject, UITextViewDelegate {
     private func show(_ index: Int) {
         guard let textView else { return }
         let text = store.texts[index]
-        textView.attributedText = NSAttributedString(string: text, attributes: Self.attributes)
-        textView.typingAttributes = Self.attributes
+        textView.attributedText = Self.styled(text)
         // 別のメモでの編集を「取り消し」で持ち込まないように
         textView.undoManager?.removeAllActions()
 
@@ -122,13 +158,109 @@ final class EditorController: NSObject, UITextViewDelegate {
         var range = selections[index] ?? NSRange(location: length, length: 0)
         if NSMaxRange(range) > length { range = NSRange(location: length, length: 0) }
         textView.selectedRange = range
+        updateTypingAttributes(textView)
+        updatePlaceholder(textView)
         DispatchQueue.main.async { textView.scrollRangeToVisible(range) }
+    }
+
+    /// iCloud からもう1台の中身が届いた。開いている枚なら、カーソルの位置を保って入れ直す。
+    /// （CloudSync は、変換中のあいだは届いた中身を待たせるので、ここで変換が壊れることはない）
+    private func storeDidReceive(_ index: Int) {
+        guard index == store.selected, let textView, textView.markedTextRange == nil else { return }
+        let text = store.texts[index]
+        guard textView.text != text else { return }
+        var range = textView.selectedRange
+        textView.attributedText = Self.styled(text)
+        textView.undoManager?.removeAllActions()
+        let length = (text as NSString).length
+        if NSMaxRange(range) > length { range = NSRange(location: length, length: 0) }
+        textView.selectedRange = range
+        updateTypingAttributes(textView)
+        updatePlaceholder(textView)
+    }
+
+    /// これから打つ字を、カーソルがタイトルにあればタイトルの大きさ、本文にあれば本文の大きさにする
+    private func updateTypingAttributes(_ textView: UITextView) {
+        let end = NoteText.titleEnd(in: textView.text as NSString)
+        let inTitle = textView.selectedRange.location <= end
+        textView.typingAttributes = inTitle ? Self.titleAttributes : Self.attributes
+    }
+
+    /// 改行を入れたり消したりして、タイトルと本文の境目が動いたときに、字の大きさを付け直す。
+    /// 変換中は触らない。
+    private func restyleIfNeeded(_ textView: UITextView) {
+        guard textView.markedTextRange == nil else { return }
+        let storage = textView.textStorage
+        let title = NoteText.titleParagraph(in: storage.string as NSString)
+        let body = NSRange(location: NSMaxRange(title), length: storage.length - NSMaxRange(title))
+        guard
+            Self.hasWrongSize(storage, in: title, expected: Self.titleFont)
+                || Self.hasWrongSize(storage, in: body, expected: Self.font)
+        else { return }
+        storage.beginEditing()
+        storage.setAttributes(Self.attributes, range: body)
+        storage.setAttributes(Self.titleAttributes, range: title)
+        storage.endEditing()
+    }
+
+    /// 範囲の中に、決めた大きさでない字があるか（絵文字は別のフォントに置き換わるので、大きさだけで見る）
+    private static func hasWrongSize(_ storage: NSTextStorage, in range: NSRange, expected: UIFont) -> Bool {
+        guard range.length > 0 else { return false }
+        var wrong = false
+        storage.enumerateAttribute(.font, in: range) { value, _, stop in
+            if (value as? UIFont)?.pointSize != expected.pointSize {
+                wrong = true
+                stop.pointee = true
+            }
+        }
+        return wrong
+    }
+
+    private func updatePlaceholder(_ textView: UITextView) {
+        let titleIsEmpty = NoteText.titleEnd(in: textView.text as NSString) == 0
+        (textView as? NoteEditorView)?.showsPlaceholder = titleIsEmpty
+    }
+
+    /// 本文の頭で ↑ を押したら、タイトルの終わりへ戻る（外付けキーボード）
+    private func upArrow() -> Bool {
+        guard let textView, textView.markedTextRange == nil else { return false }
+        let text = textView.text as NSString
+        let end = NoteText.titleEnd(in: text)
+        guard end < text.length, textView.selectedRange == NSRange(location: end + 1, length: 0)
+        else { return false }
+        textView.selectedRange = NSRange(location: end, length: 0)
+        return true
     }
 
     // MARK: UITextViewDelegate
 
+    func textView(
+        _ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String
+    ) -> Bool {
+        // 変換中は何もしない（変換を確定する Enter もここで素通りさせる）
+        guard textView.markedTextRange == nil else { return true }
+        switch NoteText.edit(in: textView.text as NSString, range: range, replacement: text) {
+        case .allow:
+            return true
+        case .moveCursor(let location):
+            let cursor = NSRange(location: location, length: 0)
+            textView.selectedRange = cursor
+            textView.scrollRangeToVisible(cursor)
+            return false
+        case .appendNewline:
+            // タイトルの途中で改行：タイトルは割らずに、最後に改行を足して本文の頭へ。
+            // カーソルを最後に置いてから打つので、ここへはもう一度 .allow で戻ってくる
+            textView.selectedRange = NSRange(location: (textView.text as NSString).length, length: 0)
+            textView.insertText("\n")
+            return false
+        }
+    }
+
     func textViewDidChange(_ textView: UITextView) {
         store.setText(textView.text, for: store.selected)
+        restyleIfNeeded(textView)
+        updatePlaceholder(textView)
+        if textView.markedTextRange == nil { onIdle?() }
     }
 
     func textViewDidChangeSelection(_ textView: UITextView) {
@@ -136,9 +268,9 @@ final class EditorController: NSObject, UITextViewDelegate {
         // 変換中は何もしない。
         guard textView.markedTextRange == nil else { return }
         store.setText(textView.text, for: store.selected)
-        if textView.text.isEmpty {
-            // 全部消したあとも、行間とフォントを保つ
-            textView.typingAttributes = Self.attributes
-        }
+        restyleIfNeeded(textView)
+        updateTypingAttributes(textView)
+        updatePlaceholder(textView)
+        onIdle?()
     }
 }

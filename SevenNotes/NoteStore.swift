@@ -5,6 +5,9 @@ import Observation
 ///
 /// 1枚 = 1ファイル（UTF-8 のプレーンテキスト）。Documents/Notes/note-1.txt 〜 note-7.txt。
 /// 枚数は最初から7で固定。増やす・減らす手段は持たない。
+///
+/// 正本はこのファイル。iCloud（CloudSync）はここに保存できた中身を受け取って送り、
+/// もう1台から届いた中身は applyRemote で入れる。iCloud が使えなくても書ける。
 @Observable
 final class NoteStore {
     static let noteCount = 7
@@ -22,6 +25,11 @@ final class NoteStore {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var pendingSaves: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored private var unsaved: Set<Int> = []
+
+    /// 打った中身をファイルに保存できたときに呼ぶ（iCloud に送るため）
+    @ObservationIgnored var didSave: ((Int) -> Void)?
+    /// iCloud から届いた中身を入れたときに呼ぶ（開いている本文を入れ直すため）
+    @ObservationIgnored var didReceive: ((Int) -> Void)?
 
     private static let selectedKey = "selectedNote"
 
@@ -62,12 +70,30 @@ final class NoteStore {
         pendingSaves[index]?.cancel()
         pendingSaves[index] = nil
         guard unsaved.contains(index) else { return }
+        if write(index) { didSave?(index) }
+    }
+
+    /// もう1台から（iCloud 経由で）届いた中身を入れて、すぐファイルに書く。
+    /// iCloud へは送り返さない（didSave は呼ばない）。
+    func applyRemote(_ text: String, to index: Int) {
+        pendingSaves[index]?.cancel()
+        pendingSaves[index] = nil
+        texts[index] = text
+        unsaved.insert(index)
+        write(index)
+        didReceive?(index)
+    }
+
+    @discardableResult
+    private func write(_ index: Int) -> Bool {
         do {
             try texts[index].write(
                 to: Self.fileURL(for: index, in: directory), atomically: true, encoding: .utf8)
             unsaved.remove(index)
+            return true
         } catch {
             print("メモ\(index + 1)を保存できませんでした: \(error)")
+            return false
         }
     }
 

@@ -1,5 +1,7 @@
+import CloudKit
 import Foundation
 import Testing
+import UIKit
 
 @testable import SevenNotes
 
@@ -85,5 +87,212 @@ struct SilhouetteTests {
     @Test func 描くのは上から9行まで() {
         let text = (1...30).map { "\($0)" }.joined(separator: "\n")
         #expect(Silhouette.rows(of: text).count == Silhouette.maxRows)
+    }
+}
+
+// MARK: - タイトルと本文
+
+struct NoteTextTests {
+    @Test func 一行目がタイトルで残りが本文() {
+        #expect(NoteText.split("買い物\n牛乳\n卵") == ("買い物", "牛乳\n卵"))
+        #expect(NoteText.split("買い物") == ("買い物", ""))
+        #expect(NoteText.split("") == ("", ""))
+        #expect(NoteText.split("\n本文") == ("", "本文"))
+    }
+
+    @Test func 分けてまとめ直すと元に戻る() {
+        for text in ["", "a", "a\nb", "\nb", "a\n\nb", "a\nb\n", "\n\n"] {
+            let (title, body) = NoteText.split(text)
+            #expect(NoteText.join(title: title, body: body) == text, "\(text.debugDescription)")
+        }
+    }
+
+    @Test func タイトルの段落は改行まで() {
+        #expect(NoteText.titleParagraph(in: "買い物\n牛乳") == NSRange(location: 0, length: 4))
+        #expect(NoteText.titleParagraph(in: "買い物") == NSRange(location: 0, length: 3))
+        #expect(NoteText.titleParagraph(in: "") == NSRange(location: 0, length: 0))
+    }
+
+    @Test func タイトルで改行すると本文の頭へ移る() {
+        // 本文があるとき：タイトルのどこで改行しても、タイトルを割らずに本文の頭へ
+        #expect(NoteText.edit(in: "買い物\n牛乳", range: NSRange(location: 1, length: 0), replacement: "\n") == .moveCursor(to: 4))
+        #expect(NoteText.edit(in: "買い物\n牛乳", range: NSRange(location: 3, length: 0), replacement: "\n") == .moveCursor(to: 4))
+        // タイトルだけで、最後で改行：そのまま改行を入れる
+        #expect(NoteText.edit(in: "買い物", range: NSRange(location: 3, length: 0), replacement: "\n") == .allow)
+        // タイトルだけで、途中で改行：最後に改行を足す
+        #expect(NoteText.edit(in: "買い物", range: NSRange(location: 1, length: 0), replacement: "\n") == .appendNewline)
+        // 本文の中の改行はふつうに入る
+        #expect(NoteText.edit(in: "買い物\n牛乳", range: NSRange(location: 6, length: 0), replacement: "\n") == .allow)
+    }
+
+    @Test func 本文の頭でBackspaceを押すとタイトルの終わりへ戻る() {
+        #expect(NoteText.edit(in: "買い物\n牛乳", range: NSRange(location: 3, length: 1), replacement: "") == .moveCursor(to: 3))
+        // 本文が空なら改行ごと消す
+        #expect(NoteText.edit(in: "買い物\n", range: NSRange(location: 3, length: 1), replacement: "") == .allow)
+        // 本文の中の Backspace はふつうに消す
+        #expect(NoteText.edit(in: "買い物\n牛乳", range: NSRange(location: 5, length: 1), replacement: "") == .allow)
+    }
+
+    @Test func 片方しか変えていなければ変えたほうを残す() {
+        #expect(NoteText.merge(local: "a", base: "a", server: "b") == "b")
+        #expect(NoteText.merge(local: "c", base: "a", server: "a") == "c")
+        #expect(NoteText.merge(local: "x", base: "a", server: "x") == "x")
+    }
+
+    @Test func 片方が空なら空でないほうを残す() {
+        #expect(NoteText.merge(local: "", base: nil, server: "iCloud の中身") == "iCloud の中身")
+        #expect(NoteText.merge(local: "端末の中身", base: nil, server: "") == "端末の中身")
+        // こちらで消した直後に、もう1台が書き足していた：書き足したほうを残す
+        #expect(NoteText.merge(local: "", base: "a", server: "a\nb") == "a\nb")
+    }
+
+    @Test func 書き足しただけなら長いほうを残す() {
+        #expect(NoteText.merge(local: "買い物\n牛乳\n卵", base: nil, server: "買い物\n牛乳") == "買い物\n牛乳\n卵")
+        #expect(NoteText.merge(local: "a", base: "x", server: "a\nb") == "a\nb")
+    }
+
+    @Test func 両方で違うことを書いたら両方を残す() {
+        let merged = NoteText.merge(local: "買い物\n牛乳", base: "買い物", server: "買い物\nパン")
+        #expect(merged == "買い物\n牛乳\n\n\(NoteText.conflictSeparator)\n買い物\nパン")
+        // 合わせた中身を、もう一度同じ相手と合わせても増えない
+        #expect(NoteText.merge(local: merged, base: "買い物\nパン", server: "買い物\nパン") == merged)
+    }
+}
+
+// MARK: - iCloud から届いた中身
+
+@MainActor
+struct RemoteChangeTests {
+    @Test func 届いた中身はすぐ保存され送り返さない() throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let store = NoteStore(directory: dir, defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        var saved: [Int] = []
+        var received: [Int] = []
+        store.didSave = { saved.append($0) }
+        store.didReceive = { received.append($0) }
+
+        store.applyRemote("もう1台で書いた", to: 2)
+        let file = try String(contentsOf: NoteStore.fileURL(for: 2, in: dir), encoding: .utf8)
+        #expect(file == "もう1台で書いた")
+        #expect(store.texts[2] == "もう1台で書いた")
+        #expect(received == [2])
+        #expect(saved.isEmpty)
+
+        store.setText("この端末で書いた", for: 4)
+        store.save(4)
+        #expect(saved == [4])
+    }
+
+    @Test func レコードの名前と枚の番号() {
+        #expect(CloudSync.recordID(for: 0).recordName == "note-1")
+        #expect(CloudSync.recordID(for: 6).recordName == "note-7")
+        for index in 0..<NoteStore.noteCount {
+            #expect(CloudSync.index(of: CloudSync.recordID(for: index)) == index)
+        }
+        #expect(CloudSync.index(of: CKRecord.ID(recordName: "note-8", zoneID: CloudSync.zoneID)) == nil)
+        #expect(CloudSync.index(of: CKRecord.ID(recordName: "note-1")) == nil)  // 別のゾーン
+    }
+
+    @Test func レコードの印を保存して戻せる() throws {
+        let record = CKRecord(recordType: CloudSync.recordType, recordID: CloudSync.recordID(for: 3))
+        record[CloudSync.textKey] = "中身は印に入らない" as NSString
+        let restored = try #require(CloudSync.decodeRecord(CloudSync.encodeFields(of: record)))
+        #expect(restored.recordID == record.recordID)
+        #expect(restored.recordType == CloudSync.recordType)
+        #expect(restored[CloudSync.textKey] == nil)
+    }
+
+    @Test func 記録は書いて読み直せる() {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/iCloud.json")
+        var ledger = SyncLedger()
+        ledger.notes[1] = .init(fields: Data([1, 2, 3]), base: "そろっていた中身")
+        ledger.save(to: url)
+        let loaded = SyncLedger.load(from: url)
+        #expect(loaded.notes == ledger.notes)
+        #expect(loaded.state == nil)
+        // 壊れた記録は捨てて、初めからにする
+        try? Data("こわれた".utf8).write(to: url)
+        #expect(SyncLedger.load(from: url).notes == SyncLedger.emptyNotes)
+    }
+}
+
+// MARK: - 本文の欄
+
+@MainActor
+struct EditorTests {
+    private func makeEditor(_ text: String) -> (EditorController, NoteEditorView) {
+        let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let store = NoteStore(directory: dir, defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        store.setText(text, for: 0)
+        let controller = EditorController(store: store)
+        let textView = NoteEditorView()
+        controller.attach(textView)
+        return (controller, textView)
+    }
+
+    private func pointSize(_ textView: UITextView, at index: Int) -> CGFloat? {
+        (textView.textStorage.attribute(.font, at: index, effectiveRange: nil) as? UIFont)?.pointSize
+    }
+
+    @Test func 一行目だけ大きい字になる() {
+        let (_, textView) = makeEditor("買い物\n牛乳")
+        #expect(pointSize(textView, at: 0) == EditorController.titleFont.pointSize)
+        #expect(pointSize(textView, at: 4) == EditorController.font.pointSize)
+        #expect(EditorController.titleFont.pointSize > EditorController.font.pointSize)
+        #expect(EditorController.titleFont.fontDescriptor.symbolicTraits.contains(.traitBold))
+    }
+
+    @Test func タイトルで改行すると本文の頭へ() {
+        let (controller, textView) = makeEditor("買い物\n牛乳")
+        textView.selectedRange = NSRange(location: 1, length: 0)
+        let allowed = controller.textView(textView, shouldChangeTextIn: NSRange(location: 1, length: 0), replacementText: "\n")
+        #expect(!allowed)
+        #expect(textView.text == "買い物\n牛乳")
+        #expect(textView.selectedRange == NSRange(location: 4, length: 0))
+    }
+
+    @Test func タイトルの途中で改行すると最後に改行を足す() {
+        let (controller, textView) = makeEditor("買い物")
+        textView.selectedRange = NSRange(location: 1, length: 0)
+        _ = controller.textView(textView, shouldChangeTextIn: NSRange(location: 1, length: 0), replacementText: "\n")
+        #expect(textView.text == "買い物\n")
+        #expect(textView.selectedRange == NSRange(location: 4, length: 0))
+        #expect(controller.store.texts[0] == "買い物\n")
+    }
+
+    @Test func 本文の頭でBackspaceを押すとタイトルの終わりへ() {
+        let (controller, textView) = makeEditor("買い物\n牛乳")
+        textView.selectedRange = NSRange(location: 4, length: 0)
+        let allowed = controller.textView(textView, shouldChangeTextIn: NSRange(location: 3, length: 1), replacementText: "")
+        #expect(!allowed)
+        #expect(textView.text == "買い物\n牛乳")
+        #expect(textView.selectedRange == NSRange(location: 3, length: 0))
+    }
+
+    @Test func 改行を消すと字の大きさを付け直す() {
+        let (controller, textView) = makeEditor("買い物\n")
+        // 本文が空のときの Backspace は改行ごと消える
+        textView.textStorage.replaceCharacters(in: NSRange(location: 3, length: 1), with: "")
+        textView.insertText("牛乳")  // タイトルの続きに打つ
+        controller.textViewDidChange(textView)
+        #expect(textView.text == "買い物牛乳")
+        #expect(pointSize(textView, at: 4) == EditorController.titleFont.pointSize)
+    }
+
+    @Test func タイトルが空なら薄くタイトルと出す() {
+        let (controller, textView) = makeEditor("")
+        #expect(textView.showsPlaceholder)
+        textView.insertText("買い物")
+        controller.textViewDidChange(textView)
+        #expect(!textView.showsPlaceholder)
+    }
+
+    @Test func 届いた中身は開いている本文にも入る() {
+        let (controller, textView) = makeEditor("買い物\n牛乳")
+        textView.selectedRange = NSRange(location: 2, length: 0)
+        controller.store.applyRemote("買い物\n牛乳\n卵", to: 0)
+        #expect(textView.text == "買い物\n牛乳\n卵")
+        #expect(textView.selectedRange == NSRange(location: 2, length: 0))
+        #expect(pointSize(textView, at: 0) == EditorController.titleFont.pointSize)
     }
 }

@@ -87,17 +87,36 @@ struct PageThumbnail: View {
 }
 
 /// 長押ししたときに浮かぶ、そのメモの中身の下見。消す前に何が入っているか確かめられる。
+/// 1行目（タイトル）は本文より大きく太く出す。
 struct NotePreview: View {
     let text: String
 
     var body: some View {
-        Text(text.isEmpty ? "白紙" : String(text.prefix(800)))
-            .font(Font(EditorController.font))
+        Text(content)
             .lineSpacing(EditorController.lineSpacing)
             .foregroundStyle(text.isEmpty ? Color("Ink").opacity(0.4) : Color("Ink"))
             .frame(width: 300, alignment: .topLeading)
             .padding(20)
             .frame(maxHeight: 380, alignment: .top)
             .background(Color("Paper"))
+    }
+}
+
+extension NotePreview {
+    private var content: AttributedString {
+        guard !text.isEmpty else {
+            var empty = AttributedString("白紙")
+            empty.font = Font(EditorController.font)
+            return empty
+        }
+        let (title, body) = NoteText.split(String(text.prefix(800)))
+        var result = AttributedString(title)
+        result.font = Font(EditorController.titleFont)
+        if !body.isEmpty {
+            var rest = AttributedString("\n" + body)
+            rest.font = Font(EditorController.font)
+            result += rest
+        }
+        return result
     }
 }
