@@ -7,6 +7,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
+    # Apple Developer Program のチーム（developer.apple.com › Account › Membership details）
+    DEVELOPMENT_TEAM: RRDCN2422C
     SWIFT_VERSION: "6.0"
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: "YES"

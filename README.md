@@ -178,20 +178,14 @@ node --test tests/web/*.test.mjs
 
 有料の **Apple Developer Program**（年額）が要る。iCloud（CloudKit）と、もう1台からの変更の知らせ（プッシュ通知）は、無料の Apple ID（Personal Team）では署名できないため。
 
-1. Mac の Xcode に Apple ID を登録する：**Xcode › Settings… › Accounts** の左下「＋」→「Apple Account」でサインイン。
-2. `project.yml` の `settings: base:` に、自分のチームの ID を1行足して、プロジェクトを作り直す（Team ID は developer.apple.com の **Account › Membership details** にある10文字）。
-
-   ```yaml
-   settings:
-     base:
-       DEVELOPMENT_TEAM: ABCDE12345
-   ```
+1. Mac の Xcode に Apple ID を登録する：**Xcode › Settings… › Accounts** の左下「＋」→「Apple Account」でサインイン。Developer Program に入っている Apple ID を使う。
+2. チームの ID は **入れてある**：`project.yml` の `settings: base:` に `DEVELOPMENT_TEAM: RRDCN2422C`。チームを変えるときだけ、ここを直して作り直す（Team ID は developer.apple.com の **Account › Membership details** にある10文字）。
 
    ```bash
    xcodegen generate
    ```
 
-   （Xcode の画面で Team を選んでも動くが、`xcodegen generate` で作り直すと消えるので、ここに書いておく）
+   （Xcode の画面で Team を選んでも動くが、`xcodegen generate` で作り直すと消えるので、`project.yml` に書いておく）
 3. `SevenNotes.xcodeproj` を開き、TARGETS の「SevenNotes」→ **Signing & Capabilities** を開く。iCloud の欄の **Containers** に `iCloud.dev.nanamai.SevenNotes` があり、チェックが入っていることを確かめる。赤字なら「＋」で同じ名前の入れ物を作る（入れ物は一度作ると消せない）。
 4. iPhone をケーブルで Mac につなぐ。iPhone に「このコンピュータを信頼しますか？」と出たら「信頼」してパスコードを入れる。
 5. iPhone の**デベロッパモード**をオンにする：**設定 › プライバシーとセキュリティ › デベロッパモード** をオン → 再起動 → 「オンにする」。
@@ -205,15 +199,25 @@ node --test tests/web/*.test.mjs
 - iCloud にサインインしていれば、アプリを削除して入れ直しても、iCloud から7枚が戻ってくる。
 - 2台目の iPhone にも同じように入れると、同じ7枚が出る（片方で書いてから、もう片方を開き直す）。
 
+### iPhone が1台しかないときの、同期の確かめ方
+
+上から順に。1 と 2 で「iCloud に送れている」「iCloud から戻ってくる」の両方が確かめられる。
+
+1. **iCloud に届いたかを見る**：iPhone で何枚か書いて、ホーム画面に出る（送るのはこのときと、書くのを止めて少ししてから）。Mac のブラウザで [CloudKit Console](https://icloud.developer.apple.com/) を開き、**iCloud.dev.nanamai.SevenNotes › Development › Records** で、Database を **Private**、Zone を **Notes**、Record Type を **Note** にして検索する。`note-1`〜`note-7` のレコードがあり、`text` に書いた中身が入っていれば送れている。
+   - 自分の非公開の中身を見るには、CloudKit Console に **iPhone と同じ Apple ID** でサインインしておく（Console の右上の「Act as iCloud Account」で切り替えられる）。
+   - 最初に「Record Type が見つからない」と出たら、型がまだできていない。iPhone で一度書いて送ると、開発用の環境に自動でできる。
+2. **iCloud から戻るかを見る**：アプリを長押しして削除（「App を削除」）→ Xcode からもう一度入れる。開くと、少しして iCloud から7枚が戻ってくれば受け取れている。
+3. **シミュレーターを2台目にする**（できれば）：Mac のシミュレーターの **設定** から、iPhone と同じ Apple ID で iCloud にサインインし、Xcode でシミュレーターにも入れる。片方で書くと、もう片方に届く。シミュレーターでも iCloud のサインインとプッシュ通知（Apple シリコンの Mac）は使える。ただし、ここでの確かめはまだしていない（シミュレーターへのサインインは、自分でパスワードを入れる必要があるため）。届くのが遅いときは、アプリをいったんホーム画面に出して開き直すと取りに行く。
+
 ## App Store で公開する（Apple のサイトでやること）
 
 コードの側で揃えてあるもの：4〜7枚目を開くアプリ内課金（製品 ID `dev.nanamai.SevenNotes.allnotes`、非消耗型、購入を復元のボタンつき）、iCloud（CloudKit）とプッシュ通知の設定（`SevenNotes/SevenNotes.entitlements`）、もう1台からの知らせを受ける設定（Background Modes › Remote notifications）、プライバシーマニフェスト（`SevenNotes/PrivacyInfo.xcprivacy`）、アイコン、版の番号（`MARKETING_VERSION` 1.0、ビルド番号 `CURRENT_PROJECT_VERSION` 1）、暗号化の申告（`ITSAppUsesNonExemptEncryption` = NO）。
 
 ここから先は、Apple Developer Program に入ったアカウントで自分でやる。
 
-1. **名前を決める**：バンドル ID（今は `dev.nanamai.SevenNotes`）。iCloud の入れ物の名前は「`iCloud.`＋バンドル ID」で、これも一度作ると変えられない。変えるときは `project.yml` の `bundleIdPrefix` と2つの `PRODUCT_BUNDLE_IDENTIFIER` を直して `xcodegen generate`。
+1. **名前を決める（決定済み）**：バンドル ID は `dev.nanamai.SevenNotes`、iCloud の入れ物は `iCloud.dev.nanamai.SevenNotes` に決めた（2026年12月6日）。入れ物は一度作ると消せない・変えられないので、このまま使う。チームは `RRDCN2422C`（`project.yml` に入れてある）。
 2. **App ID と iCloud の入れ物を作る**：上の「自分の iPhone に入れる」の 2〜3 をすれば、Xcode が自動で作る（Automatically manage signing のまま）。手で作るなら developer.apple.com の **Certificates, Identifiers & Profiles › Identifiers** で App ID を作り、**iCloud**（CloudKit）と **Push Notifications** をオンにして、**iCloud Containers** で入れ物を作って割り当てる。
-3. **実機で同期を確かめる**：2台に入れて、片方で書いたものがもう片方に届くか見る。このとき CloudKit の開発用の環境に、レコードの型（`Note`、項目 `text`）が自動でできる。
+3. **実機で同期を確かめる**：iPhone で書いて送ると、CloudKit の開発用の環境に、レコードの型（`Note`、項目 `text`）が自動でできる。iPhone が1台なら、上の「iPhone が1台しかないときの、同期の確かめ方」で。2台あれば、片方で書いたものがもう片方に届くかを見る。
 4. **CloudKit の型を本番に出す**：[CloudKit Console](https://icloud.developer.apple.com/) で入れ物を選び、**Schema › Deploy Schema Changes…** で開発用の型を本番に出す。**これを忘れると、TestFlight と App Store の版では同期できない**（そちらは本番の環境を使うため）。
 5. **App Store Connect でアプリを作る**：[App Store Connect](https://appstoreconnect.apple.com/) › アプリ › ＋ › 新規 App。プラットフォーム iOS、名前（公開名）、主言語は日本語、バンドル ID、SKU（自分用の管理番号。何でもよい）。
 6. **ページの中身を埋める**：
