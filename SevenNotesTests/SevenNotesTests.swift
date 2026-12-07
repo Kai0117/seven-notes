@@ -136,6 +136,27 @@ struct PurchaseFlowTests {
     }
 }
 
+// MARK: - 初めて開いたときの問いとガイド
+
+struct OnboardingTests {
+    @Test func 初めてで白紙なら出し見たあとや書いてあれば出さない() {
+        let empty = Array(repeating: "", count: 7)
+        #expect(Onboarding.shouldShow(hasSeen: false, texts: empty))
+        #expect(!Onboarding.shouldShow(hasSeen: true, texts: empty))
+        var written = empty
+        written[4] = "前の版で書いたメモ"
+        #expect(!Onboarding.shouldShow(hasSeen: false, texts: written))
+    }
+
+    @Test func ガイドは3枚で見出しと文がそろっている() {
+        #expect(Copy.titles.count == Onboarding.pageCount)
+        #expect(Copy.bodies.count == Onboarding.pageCount)
+        #expect(!Copy.lead(.yes).isEmpty)
+        #expect(!Copy.lead(.no).isEmpty)
+        #expect(Copy.lead(.yes) != Copy.lead(.no))
+    }
+}
+
 // MARK: - しおり紐の色
 
 struct NoteColorsTests {

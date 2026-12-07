@@ -11,6 +11,7 @@
 		1A79A8F469645A3EC5797081 /* Ribbons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 157C78B9FD4D205102EB226B /* Ribbons.swift */; };
 		1CA2F015DFA425E7E4D86252 /* NoteText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44143EA2D297B03DF6090842 /* NoteText.swift */; };
 		2327A7431590B3A3AE2BC435 /* Purchases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD68ED4D277BEDD475558D7 /* Purchases.swift */; };
+		5EBCD4968C9359A07101583C /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = D16EA1D46C1B6DC88F8E4148 /* Onboarding.swift */; };
 		7B5C3850ECD2ECEE9747D073 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D1A25E7C24F793838A4BB502 /* PrivacyInfo.xcprivacy */; };
 		8055EE49CF605E98DD29D9A9 /* NoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAC823F729878D591093F791 /* NoteStore.swift */; };
 		8DC5A7665C7843F2AE6BBD5C /* PurchaseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 933AB0615E1080C5A348FD50 /* PurchaseSheet.swift */; };
@@ -49,6 +50,7 @@
 		B9BB8736B6DA8384D725ABEA /* SevenNotesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SevenNotesApp.swift; sourceTree = "<group>"; };
 		BF90C253B51A39ACE60B4C5F /* NoteColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteColors.swift; sourceTree = "<group>"; };
 		C6617812BAC6070D4CE29222 /* SevenNotes.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SevenNotes.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D16EA1D46C1B6DC88F8E4148 /* Onboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Onboarding.swift; sourceTree = "<group>"; };
 		D1A25E7C24F793838A4BB502 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		DA6E134A132D2441F6A60FF1 /* NoteTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTextView.swift; sourceTree = "<group>"; };
 		EAC823F729878D591093F791 /* NoteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteStore.swift; sourceTree = "<group>"; };
@@ -69,6 +71,7 @@
 				EAC823F729878D591093F791 /* NoteStore.swift */,
 				44143EA2D297B03DF6090842 /* NoteText.swift */,
 				DA6E134A132D2441F6A60FF1 /* NoteTextView.swift */,
+				D16EA1D46C1B6DC88F8E4148 /* Onboarding.swift */,
 				D1A25E7C24F793838A4BB502 /* PrivacyInfo.xcprivacy */,
 				1DD68ED4D277BEDD475558D7 /* Purchases.swift */,
 				933AB0615E1080C5A348FD50 /* PurchaseSheet.swift */,
@@ -216,6 +219,7 @@
 				8055EE49CF605E98DD29D9A9 /* NoteStore.swift in Sources */,
 				1CA2F015DFA425E7E4D86252 /* NoteText.swift in Sources */,
 				AED3AA6608EEB4A58B221EA7 /* NoteTextView.swift in Sources */,
+				5EBCD4968C9359A07101583C /* Onboarding.swift in Sources */,
 				8DC5A7665C7843F2AE6BBD5C /* PurchaseSheet.swift in Sources */,
 				2327A7431590B3A3AE2BC435 /* Purchases.swift in Sources */,
 				1A79A8F469645A3EC5797081 /* Ribbons.swift in Sources */,
