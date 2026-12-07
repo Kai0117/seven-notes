@@ -100,29 +100,60 @@ button {
   min-height: 0;
 }
 
-/* 本文の欄はメモごとに1つ。重ねて置き、開いているものだけ見せる。
+/* 欄はメモごとに1組（タイトルと本文）。重ねて置き、開いているものだけ見せる。
    （visibility で隠すと、iPhone では見えている欄にも文字が入らなくなる） */
-.editor {
+.note {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.note:not([data-open]) {
+  display: none;
+}
+
+.title,
+.editor {
+  display: block;
   width: 100%;
-  height: 100%;
   margin: 0;
   border: 0;
   outline: 0;
-  resize: none;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 17px; /* 16px 以上にしておくと、入力時に勝手に拡大されない */
-  line-height: 1.7;
-  padding: 20px 23px 32px;
   caret-color: var(--accent);
+  -webkit-appearance: none;
+  appearance: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.editor:not([data-open]) {
-  display: none;
+/* タイトル（1行目）：本文より大きく太く。長くても1行で、はみ出た分は横に流れる */
+.title {
+  flex: none;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  padding: 20px 23px 6px;
+}
+
+.title::placeholder {
+  color: var(--ink-soft);
+  font-weight: 600;
+  opacity: 0.6;
+}
+
+/* 本文（2行目から下）。スクロールするのは本文だけで、タイトルは上に残る */
+.editor {
+  flex: 1;
+  min-height: 0;
+  resize: none;
+  font-size: 17px; /* 16px 以上にしておくと、入力時に勝手に拡大されない */
+  line-height: 1.7;
+  padding: 6px 23px 32px;
 }
 
 /* 上の綴じ目から垂れる7本のしおり紐。開いている枚の紐だけ長い */

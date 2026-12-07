@@ -8,8 +8,12 @@
 // その後の入力が欄に届かなくなる。そこで本文の欄はメモごとに1つずつ（7つ）持ち、
 // 切り替えは「見せる欄を替えて、フォーカスを移す」だけで行う。フォーカスが移ると
 // 変換中の文字はその欄で確定する。
+//
+// 1枚は「タイトル」（1行目・大きい字）と「本文」（2行目から下）の2つの欄でできている。
+// 保存する中身は、これまでどおり1つの文字列（note.js で分けたりまとめたりする）。
 
 import { countChars } from "./count.js";
+import { joinNote, splitNote } from "./note.js";
 
 const COUNT = 7;
 const STORAGE_KEY = "seven-notes:v1";
@@ -31,7 +35,10 @@ const sheetClear = document.getElementById("sheet-clear");
 // ---- 中身と保存 -------------------------------------------------------------
 
 const state = load();
-/** メモごとの本文の欄。カーソル位置も欄ごとに残る */
+/**
+ * メモごとの欄。{ box, title, body, last }。カーソル位置も欄ごとに残る。
+ * last は、その枚で最後にカーソルがあった欄（切り替えて戻ったとき、そこへ戻す）
+ */
 const editors = [];
 /** メモごとのスクロール位置（隠した欄は位置を忘れるので、ここで覚えておく） */
 const scrolls = Array(COUNT).fill(0);
@@ -103,34 +110,91 @@ function syncFromStorage() {
 
 function buildEditors() {
   for (let index = 0; index < COUNT; index++) {
-    const area = document.createElement("textarea");
-    area.className = "editor";
-    area.setAttribute("aria-label", `${index + 1}枚目の本文`);
-    area.style.caretColor = `var(--c${index + 1})`; // カーソルはその枚の紐の色
-    area.value = state.notes[index];
-    area.addEventListener("compositionstart", () => {
-      composing = true;
+    const box = document.createElement("div");
+    box.className = "note";
+
+    const title = document.createElement("input");
+    title.type = "text";
+    title.className = "title";
+    title.placeholder = "タイトル";
+    title.autocomplete = "off";
+    title.setAttribute("enterkeyhint", "next");
+    title.setAttribute("aria-label", `${index + 1}枚目のタイトル`);
+
+    const body = document.createElement("textarea");
+    body.className = "editor";
+    body.setAttribute("aria-label", `${index + 1}枚目の本文`);
+
+    const { title: head, body: rest } = splitNote(state.notes[index]);
+    title.value = head;
+    body.value = rest;
+
+    const entry = { box, title, body, last: state.notes[index] === "" ? title : body };
+    for (const field of [title, body]) {
+      field.style.caretColor = `var(--c${index + 1})`; // カーソルはその枚の紐の色
+      field.addEventListener("compositionstart", () => {
+        composing = true;
+      });
+      field.addEventListener("compositionend", () => {
+        composing = false;
+        setText(index, valueOf(index));
+      });
+      field.addEventListener("input", () => setText(index, valueOf(index)));
+      field.addEventListener("focus", () => {
+        entry.last = field;
+      });
+    }
+
+    // タイトルで改行（Enter）すると本文へ。変換を確定する Enter では動かない
+    title.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      body.focus();
+      body.setSelectionRange(0, 0);
+      body.scrollTop = 0;
     });
-    area.addEventListener("compositionend", () => {
-      composing = false;
-      setText(index, area.value);
+    // 本文の先頭で ←（Backspace）か ↑ を押すと、タイトルの終わりへ戻る
+    body.addEventListener("keydown", (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
+      if (event.key !== "Backspace" && event.key !== "ArrowUp") return;
+      if (body.selectionStart !== 0 || body.selectionEnd !== 0) return;
+      event.preventDefault();
+      title.focus();
+      title.setSelectionRange(title.value.length, title.value.length);
     });
-    area.addEventListener("input", () => setText(index, area.value));
-    writing.insertBefore(area, notice);
-    editors.push(area);
+
+    box.append(title, body);
+    writing.insertBefore(box, notice);
+    editors.push(entry);
   }
 }
 
-/** いま開いているメモの欄 */
+/** 欄からいまの中身を読む */
+function valueOf(index) {
+  return joinNote(editors[index].title.value, editors[index].body.value);
+}
+
+/** その枚の欄のどちらかにカーソルがあるか */
+function hasFocus(index) {
+  return editors[index].box.contains(document.activeElement);
+}
+
+/** カーソルを外して、変換中の文字を確定させる */
+function blurNote(index) {
+  if (hasFocus(index)) document.activeElement.blur();
+}
+
+/** いま開いているメモの、カーソルを置く欄（最後にカーソルがあったほう） */
 function currentEditor() {
-  return editors[state.selected];
+  return editors[state.selected].last;
 }
 
 /** 欄の中身を書き換える。変換中の欄には書き込まない（先にフォーカスを外して確定させる） */
 function replaceText(index, text) {
-  const area = editors[index];
-  if (composing && document.activeElement === area) area.blur();
-  area.value = text;
+  if (composing) blurNote(index);
+  const { title, body } = splitNote(text);
+  editors[index].title.value = title;
+  editors[index].body.value = body;
 }
 
 // ---- 操作 -------------------------------------------------------------------
@@ -143,29 +207,28 @@ function replaceText(index, text) {
  */
 let keepKeyboard = false;
 function beginPress() {
-  const current = currentEditor();
-  keepKeyboard = document.activeElement === current;
-  if (composing && keepKeyboard) current.blur();
+  keepKeyboard = hasFocus(state.selected);
+  if (composing && keepKeyboard) blurNote(state.selected);
 }
 
 /** 切り替える。開いているメモをもう一度タップしたら、書き始められるようにする */
 function select(index) {
-  const current = currentEditor();
+  const current = editors[state.selected];
   const next = editors[index];
-  const hadFocus = keepKeyboard || document.activeElement === current;
+  const hadFocus = keepKeyboard || hasFocus(state.selected);
   keepKeyboard = false;
   if (index === state.selected) {
-    next.focus();
+    next.last.focus();
     return;
   }
-  setText(state.selected, current.value);
-  scrolls[state.selected] = current.scrollTop;
+  setText(state.selected, valueOf(state.selected));
+  scrolls[state.selected] = current.body.scrollTop;
   state.selected = index;
   dirty = true;
-  next.dataset.open = "";
-  next.scrollTop = scrolls[index];
-  if (hadFocus) next.focus({ preventScroll: true });
-  delete current.dataset.open;
+  next.box.dataset.open = "";
+  next.body.scrollTop = scrolls[index];
+  if (hadFocus) next.last.focus({ preventScroll: true });
+  delete current.box.dataset.open;
   renderSelection();
   saveNow();
 }
@@ -344,8 +407,8 @@ let sheetIndex = -1;
 
 function openSheet(index) {
   // フォーカスを外すと変換中の文字が確定する。そのあとで中身を読む
-  currentEditor().blur();
-  setText(state.selected, currentEditor().value);
+  blurNote(state.selected);
+  setText(state.selected, valueOf(state.selected));
   sheetIndex = index;
   const text = state.notes[index];
   sheetTitle.textContent = `${index + 1}枚目`;
@@ -425,7 +488,7 @@ window.addEventListener("resize", fitToViewport);
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") {
-    setText(state.selected, currentEditor().value);
+    setText(state.selected, valueOf(state.selected));
     saveNow();
   } else {
     syncFromStorage();
@@ -441,7 +504,7 @@ window.addEventListener("storage", (event) => {
 
 buildEditors();
 buildRibbons();
-currentEditor().dataset.open = "";
+editors[state.selected].box.dataset.open = "";
 fitToViewport();
 renderRibbons();
 
