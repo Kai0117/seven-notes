@@ -16,7 +16,10 @@ targets:
   SevenNotes:
     type: application
     platform: iOS
-    sources: [SevenNotes]
+    sources: [SevenNotes, Shared]
+    dependencies:
+      # ホーム画面のウィジェット（アプリに入れて配る）
+      - target: SevenNotesWidget
     info:
       path: SevenNotes/Info.plist
       properties:
@@ -33,6 +36,10 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # iCloud の変更を、もう1台から知らせてもらう（音も表示もない通知）
         UIBackgroundModes: [remote-notification]
+        # ウィジェットを押したときに開くアドレス（nanamai://note/3 で3枚目）
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.nanamai.SevenNotes
+            CFBundleURLSchemes: [nanamai]
     # iCloud（CloudKit）。入れ物の名前は「iCloud.」＋バンドル ID（今は iCloud.dev.nanamai.SevenNotes）
     entitlements:
       path: SevenNotes/SevenNotes.entitlements
@@ -42,6 +49,9 @@ targets:
           - iCloud.$(CFBundleIdentifier)
         com.apple.developer.icloud-services:
           - CloudKit
+        # ウィジェットと、同じ端末の中だけでメモの写しを共有する
+        com.apple.security.application-groups:
+          - group.dev.nanamai.SevenNotes
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.nanamai.SevenNotes
@@ -51,6 +61,37 @@ targets:
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_STYLE: Automatic
+  SevenNotesWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - SevenNotesWidget
+      - Shared
+      - SevenNotes/NoteColors.swift
+    info:
+      path: SevenNotesWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Nanamai
+        CFBundleDevelopmentRegion: ja
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: SevenNotesWidget/SevenNotesWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.dev.nanamai.SevenNotes
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.nanamai.SevenNotes.Widget
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: "YES"
+        # ウィジェットの決まりごと（TimelineProvider など）はメインスレッドに縛られない
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
   SevenNotesTests:
     type: bundle.unit-test
     platform: iOS
