@@ -38,6 +38,14 @@ final class Purchases {
     init(defaults: UserDefaults = .standard, startsListening: Bool = true) {
         self.defaults = defaults
         isUnlocked = defaults.bool(forKey: Self.unlockedKey)
+        #if DEBUG
+            // App Store 用のスクリーンショットを撮るときだけ、7枚を開いた状態にする（開発版のみ）
+            if ProcessInfo.processInfo.arguments.contains("-unlockAllForScreenshots") {
+                isUnlocked = true
+                hasChecked = true
+                return
+            }
+        #endif
         guard startsListening else { return }
         // ほかの端末での購入・承認待ちだった購入・返金は、ここに届く
         updates = Task { [weak self] in

@@ -2,6 +2,7 @@ import StoreKit
 import SwiftUI
 
 /// 鍵のかかった紐を押すと下から出る購入画面。
+/// なぜ3枚から始めるのか（少ない枚数で選ぶ練習）を先に言い、そのあとで買い切りを案内する。
 /// 値段は App Store から読んだ表示（日本なら「¥390」）をそのまま出す。
 struct PurchaseSheet: View {
     let purchases: Purchases
@@ -22,7 +23,7 @@ struct PurchaseSheet: View {
                 .font(Font(EditorController.titleFont))
                 .padding(.bottom, 10)
 
-            Text("1〜3枚目は無料。\n買い切りで、4〜7枚目も書けます。\n同じ Apple アカウントの iPhone なら\nどれでも使えます。")
+            Text("はじめは3枚から。\n少ない枚数で、何を残すかを選ぶところから始めます。\n3枚では足りなくなったら、買い切りで4〜7枚目も。\n同じ Apple アカウントの iPhone なら、どれでも使えます。")
                 .font(.subheadline)
                 .lineSpacing(4)
                 .multilineTextAlignment(.center)

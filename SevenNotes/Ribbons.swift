@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 画面の上から垂れる、7本のしおり紐。綴じ目の線は引かない。
 ///
-/// 紐は枚ごとに色が決まっていて、開いている枚の紐だけ長い。空の枚の紐は薄い。
+/// 紐は枚ごとに色が決まっていて、開いている枚の紐だけ長く濃い。ほかの紐は短く一段薄い。空の枚の紐はさらに薄い。
 /// 買う前の4〜7枚目は、薄い紐の下に小さな鍵を出す。押すと購入画面が出る。
 /// 名前も番号も付けない。左から何番目かという位置と色で、どこに何があるかを覚える。
 struct Ribbons: View {
@@ -43,14 +43,14 @@ struct Ribbons: View {
                 RibbonShape()
                     .fill(Color(NoteColors.ribbon(index)))
                     .opacity(isLocked ? 0.3 : opacity(isSelected: isSelected, isEmpty: text.isEmpty))
-                    .frame(width: 11, height: isSelected ? 41 : 30)
+                    .frame(width: 11, height: isSelected ? 48 : 28)
                 if isLocked {
                     Image(systemName: "lock")
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(Color("Ink").opacity(0.4))
                 }
             }
-            .frame(width: 44, height: 47, alignment: .top)
+            .frame(width: 44, height: 54, alignment: .top)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -75,9 +75,10 @@ struct Ribbons: View {
 
     private func opacity(isSelected: Bool, isEmpty: Bool) -> Double {
         if isSelected { return 1 }
+        // 開いていない枚は一段薄くして、開いている1本が目立つようにする
         // 暗い紙の上では、空の枚の紐が沈みすぎないように少しだけ濃く
         if isEmpty { return colorScheme == .dark ? 0.4 : 0.28 }
-        return 0.8
+        return 0.55
     }
 }
 

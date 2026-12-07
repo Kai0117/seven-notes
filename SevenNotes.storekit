@@ -11,12 +11,12 @@
       "localizations" : [
         {
           "description" : "4〜7枚目も書けるようになります",
-          "displayName" : "7枚全部使う。",
+          "displayName" : "4〜7枚目を開く",
           "locale" : "ja"
         }
       ],
       "productID" : "dev.nanamai.SevenNotes.allnotes",
-      "referenceName" : "7枚全部使う。",
+      "referenceName" : "4〜7枚目を開く",
       "type" : "NonConsumable"
     }
   ],
