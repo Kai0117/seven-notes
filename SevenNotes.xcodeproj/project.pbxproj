@@ -12,9 +12,11 @@
 		1CA2F015DFA425E7E4D86252 /* NoteText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44143EA2D297B03DF6090842 /* NoteText.swift */; };
 		2327A7431590B3A3AE2BC435 /* Purchases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD68ED4D277BEDD475558D7 /* Purchases.swift */; };
 		5EBCD4968C9359A07101583C /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = D16EA1D46C1B6DC88F8E4148 /* Onboarding.swift */; };
+		66F594C8434274326EC63411 /* ShareImageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FEC700F3018873AAFBFDE06 /* ShareImageTests.swift */; };
 		7B5C3850ECD2ECEE9747D073 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D1A25E7C24F793838A4BB502 /* PrivacyInfo.xcprivacy */; };
 		8055EE49CF605E98DD29D9A9 /* NoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAC823F729878D591093F791 /* NoteStore.swift */; };
 		8DC5A7665C7843F2AE6BBD5C /* PurchaseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 933AB0615E1080C5A348FD50 /* PurchaseSheet.swift */; };
+		A5B40940144CC7317C5A429C /* ShareImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56A1007BDBCE76BDB15269C0 /* ShareImage.swift */; };
 		AED3AA6608EEB4A58B221EA7 /* NoteTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA6E134A132D2441F6A60FF1 /* NoteTextView.swift */; };
 		CBCA82E44B2EDC53007DAAFC /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08306DD2BAC24CBB567DF87F /* ContentView.swift */; };
 		CC61E56B79437BFF75CF0134 /* EditorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B426A50210FAB30A148F052 /* EditorController.swift */; };
@@ -41,6 +43,8 @@
 		157C78B9FD4D205102EB226B /* Ribbons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ribbons.swift; sourceTree = "<group>"; };
 		1DD68ED4D277BEDD475558D7 /* Purchases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Purchases.swift; sourceTree = "<group>"; };
 		44143EA2D297B03DF6090842 /* NoteText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteText.swift; sourceTree = "<group>"; };
+		56A1007BDBCE76BDB15269C0 /* ShareImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareImage.swift; sourceTree = "<group>"; };
+		6FEC700F3018873AAFBFDE06 /* ShareImageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareImageTests.swift; sourceTree = "<group>"; };
 		75F3CD11051A4C1A8D468F6D /* SevenNotesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SevenNotesTests.swift; sourceTree = "<group>"; };
 		79050A831AA43770B4205063 /* CloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSync.swift; sourceTree = "<group>"; };
 		8B426A50210FAB30A148F052 /* EditorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorController.swift; sourceTree = "<group>"; };
@@ -78,6 +82,7 @@
 				157C78B9FD4D205102EB226B /* Ribbons.swift */,
 				B3852E7350F808BA304AE9FB /* SevenNotes.entitlements */,
 				B9BB8736B6DA8384D725ABEA /* SevenNotesApp.swift */,
+				56A1007BDBCE76BDB15269C0 /* ShareImage.swift */,
 			);
 			path = SevenNotes;
 			sourceTree = "<group>";
@@ -105,6 +110,7 @@
 			isa = PBXGroup;
 			children = (
 				75F3CD11051A4C1A8D468F6D /* SevenNotesTests.swift */,
+				6FEC700F3018873AAFBFDE06 /* ShareImageTests.swift */,
 			);
 			path = SevenNotesTests;
 			sourceTree = "<group>";
@@ -224,6 +230,7 @@
 				2327A7431590B3A3AE2BC435 /* Purchases.swift in Sources */,
 				1A79A8F469645A3EC5797081 /* Ribbons.swift in Sources */,
 				EDD813FA93A96C40FDA68FCB /* SevenNotesApp.swift in Sources */,
+				A5B40940144CC7317C5A429C /* ShareImage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -232,6 +239,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FAAE711E4D65E8EB2724DBCE /* SevenNotesTests.swift in Sources */,
+				66F594C8434274326EC63411 /* ShareImageTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
