@@ -45,7 +45,7 @@ struct Ribbons: View {
                 if isLocked {
                     Image(systemName: "lock")
                         .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(Color("Ink").opacity(0.4))
+                        .foregroundStyle(Color("Ink").opacity(NoteColors.glyphOpacity))
                 }
             }
             .frame(width: 44, height: 54, alignment: .top)
@@ -106,7 +106,7 @@ struct NotePreview: View {
     var body: some View {
         Text(content)
             .lineSpacing(EditorController.lineSpacing)
-            .foregroundStyle(text.isEmpty ? Color("Ink").opacity(0.4) : Color("Ink"))
+            .foregroundStyle(text.isEmpty ? Color("Ink").opacity(NoteColors.secondaryOpacity) : Color("Ink"))
             .frame(width: 300, alignment: .topLeading)
             .padding(20)
             .frame(maxHeight: 380, alignment: .top)

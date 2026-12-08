@@ -3,6 +3,12 @@ import UIKit
 /// 7枚それぞれの色（しおり紐とカーソル）：朱・山吹・萌黄・青竹・藍・菫・紅梅。
 /// 値は Web 版（web/style.css の --c1〜--c7）と同じ。暗いときは少し明るい色にする。
 enum NoteColors {
+    /// 補足の文字（説明・白紙・足あとなど）の濃さ。Ink をこの割合で重ねる。
+    /// どの枚の書く面でも、文字に要るコントラスト 4.5:1 を超える（明るいときで最小およそ 5.0:1）
+    static let secondaryOpacity: Double = 0.68
+    /// 鍵などの小さな印の濃さ。図形に要る 3:1 を超える（明るいときで最小およそ 3.5:1）
+    static let glyphOpacity: Double = 0.55
+
     private static let light: [UInt32] = [
         0xd2553a, 0xe2a03b, 0x93a83a, 0x4e9e86, 0x3d5c9a, 0x7b5ca5, 0xd47791,
     ]

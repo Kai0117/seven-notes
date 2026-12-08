@@ -27,7 +27,7 @@ struct PurchaseSheet: View {
                 .font(.subheadline)
                 .lineSpacing(4)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(Color("Ink").opacity(0.6))
+                .foregroundStyle(Color("Ink").opacity(NoteColors.secondaryOpacity))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 24)
 
@@ -56,7 +56,7 @@ struct PurchaseSheet: View {
                 Task { await purchases.restore() }
             }
             .font(.subheadline)
-            .foregroundStyle(Color("Ink").opacity(0.6))
+            .foregroundStyle(Color("Ink").opacity(NoteColors.secondaryOpacity))
             .disabled(purchases.isWorking)
             .padding(.top, 16)
             .accessibilityIdentifier("restore")
@@ -65,7 +65,7 @@ struct PurchaseSheet: View {
                 Text(message)
                     .font(.footnote)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(Color("Ink").opacity(0.6))
+                    .foregroundStyle(Color("Ink").opacity(NoteColors.secondaryOpacity))
                     .padding(.top, 12)
             }
         }
