@@ -1,5 +1,6 @@
 import CloudKit
 import StoreKitTest
+import SwiftUI
 import Foundation
 import Testing
 import UIKit
@@ -375,6 +376,40 @@ struct EditorTests {
         textView.insertText("買い物")
         controller.textViewDidChange(textView)
         #expect(!textView.showsPlaceholder)
+    }
+
+    /// 1文字打つたびに紐が描き直される。そのときに変換を確定させてしまうと、日本語が打てない
+    /// （「かんじ」と打つと「kあnjい」になる）。画面全体を出して確かめる。
+    @Test func 変換中に紐が描き直されても変換は切れない() async throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let store = NoteStore(directory: dir, defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let controller = EditorController(store: store)
+        let purchases = Purchases(defaults: UserDefaults(suiteName: UUID().uuidString)!, startsListening: false)
+        let host = UIHostingController(
+            rootView: ContentView(store: store, controller: controller, sync: nil, purchases: purchases))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        host.view.layoutIfNeeded()
+        let textView = try #require(Self.find(NoteEditorView.self, in: host.view))
+
+        textView.setMarkedText("か", selectedRange: NSRange(location: 1, length: 0))
+        #expect(textView.markedTextRange != nil)
+        controller.textViewDidChange(textView)  // 打った字が中身に入り、紐が描き直される
+        try await Task.sleep(for: .milliseconds(200))
+        host.view.layoutIfNeeded()
+
+        #expect(textView.markedTextRange != nil)
+        #expect(store.texts[0] == "か")
+    }
+
+    private static func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        if let match = view as? T { return match }
+        for child in view.subviews {
+            if let match = find(type, in: child) { return match }
+        }
+        return nil
     }
 
     @Test func 届いた中身は開いている本文にも入る() {

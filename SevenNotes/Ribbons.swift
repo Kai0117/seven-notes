@@ -12,8 +12,6 @@ struct Ribbons: View {
     let onSelect: (Int) -> Void
     let onLocked: (Int) -> Void
     let onCopy: (Int) -> Void
-    /// 共有するときの全文（ほかのアプリへ送る）
-    let shareText: (Int) -> String
     let onClear: (Int) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -62,7 +60,9 @@ struct Ribbons: View {
             Button("全文をコピー", systemImage: "doc.on.doc") { onCopy(index) }
                 .disabled(text.isEmpty)
             // ほかのアプリへ送る（メモ・メール・メッセージなど）
-            ShareLink(item: shareText(index)) {
+            // 中身はいま持っている本文をそのまま渡す。メニューの中身は紐を描き直すたび
+            // （1文字打つたび）に作られるので、ここで変換を確定させると日本語が打てなくなる
+            ShareLink(item: text) {
                 Label("共有", systemImage: "square.and.arrow.up")
             }
             .disabled(text.isEmpty)
