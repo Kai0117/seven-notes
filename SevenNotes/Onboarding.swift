@@ -4,7 +4,7 @@ import UIKit
 /// 初めて開いたときだけ出す、問い1つと短いガイド（3枚）。
 ///
 /// - 問いは投げかけるだけで、答えは求めない（はい・いいえのボタンは置かない）。「次へ」でガイドへ進む。
-/// - いつでも「とばす」で終われる。終えたかどうかだけを端末に覚える（`seenKey`）。
+/// - 終わるのは最後の枚の「書きはじめる」だけ。終えたかどうかだけを端末に覚える（`seenKey`）。
 /// - 書く画面（本文の欄）とは別の画面なので、日本語の変換まわりには関わらない。
 ///   終えると書く画面に替わり、そこで初めてカーソルが立つ。
 struct Onboarding: View {
@@ -24,7 +24,7 @@ struct Onboarding: View {
     @State private var page = 0
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
+        ZStack {
             if showsGuide {
                 guide
                     .transition(.opacity)
@@ -32,26 +32,10 @@ struct Onboarding: View {
                 question
                     .transition(.opacity)
             }
-            // 最後の枚では「書きはじめる」と同じなので出さない
-            if !(showsGuide && page == Self.pageCount - 1) {
-                skipButton
-            }
         }
         .foregroundStyle(Color("Ink"))
         .background(Color("Paper").ignoresSafeArea())
         .animation(.easeOut(duration: 0.3), value: showsGuide)
-    }
-
-    private var skipButton: some View {
-        Button("とばす", action: onFinish)
-            .font(.subheadline)
-            .foregroundStyle(Color("Ink").opacity(0.5))
-            .padding(.horizontal, 22)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
-            // 紐（高さ 47）の下に置く
-            .padding(.top, 44)
-            .accessibilityIdentifier("skip")
     }
 
     // MARK: 問い
@@ -173,7 +157,7 @@ private struct GuidePage: View {
                 .padding(.top, 2)
             if index == 1 {
                 MiniNote()
-                    .padding(.top, 60)  // 「とばす」の下から
+                    .padding(.top, 60)
             }
             Spacer()
             if let lead {
