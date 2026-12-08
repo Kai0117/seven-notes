@@ -109,10 +109,12 @@ struct NoteWidgetView: View {
     /// 紐の幅と、紐と文字のあいだ
     private static let ribbonWidth: CGFloat = 8
     private static let ribbonGap: CGFloat = 10
+    /// タイトルと本文のあいだ。広げると、真ん中に置いたまとまりの中でタイトルが上に寄る
+    private static let titleSpacing: CGFloat = 14
 
     var body: some View {
         // 文字は上下の真ん中に置く（短いメモでも下が空かないように）
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Self.titleSpacing) {
             if !entry.hasSnapshot {
                 Text("Nanamai を開くと、ここに出ます")
                     .font(.custom("HiraginoSans-W4", size: 13, relativeTo: .footnote))
