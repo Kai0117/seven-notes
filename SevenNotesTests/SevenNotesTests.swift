@@ -1,3 +1,4 @@
+import CoreText
 import CloudKit
 import StoreKitTest
 import SwiftUI
@@ -331,6 +332,27 @@ struct EditorTests {
         #expect(pointSize(textView, at: 4) == EditorController.font.pointSize)
         #expect(EditorController.titleFont.pointSize > EditorController.font.pointSize)
         #expect(EditorController.titleFont.fontDescriptor.symbolicTraits.contains(.traitBold))
+    }
+
+    @Test func 本文の和文はiOSの本文と同じ太さ() {
+        // iOS が本文（Regular）の日本語に使うのはヒラギノ角ゴ W4。それより細い W3 にしない
+        let japanese = CTFontCreateForString(
+            EditorController.font as CTFont, "あ漢" as CFString, CFRange(location: 0, length: 2))
+        #expect(CTFontCopyPostScriptName(japanese) as String == "HiraginoSans-W4")
+    }
+
+    /// タイトルのすぐ下の行の頭では、UIKit が直前の字（タイトルの改行）の字を引き継ぐ。
+    /// そのまま変換を始めると、変換中の字がタイトルの大きな太字で出てしまう。
+    @Test func タイトルのすぐ下に打つ字は本文の大きさ() {
+        let (controller, textView) = makeEditor("買い物\n")
+        textView.selectedRange = NSRange(location: 4, length: 0)
+        textView.typingAttributes = EditorController.titleAttributes  // UIKit が引き継いだ状態
+        let allowed = controller.textView(
+            textView, shouldChangeTextIn: NSRange(location: 4, length: 0), replacementText: "か")
+        #expect(allowed)
+        let font = textView.typingAttributes[.font] as? UIFont
+        #expect(font?.pointSize == EditorController.font.pointSize)
+        #expect(font?.fontDescriptor.symbolicTraits.contains(.traitBold) == false)
     }
 
     @Test func タイトルで改行すると本文の頭へ() {

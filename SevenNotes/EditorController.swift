@@ -27,7 +27,8 @@ final class EditorController: NSObject, UITextViewDelegate {
 
     /// 本文の字。欧文は San Francisco、和文はヒラギノ角ゴ。
     /// 和文フォントを明示しておくと、端末の言語設定に関係なく日本の字形で表示される。
-    static let font = makeFont(size: 17, weight: .regular, japanese: "HiraginoSans-W3", style: .body)
+    /// 太さは W4：iOS が本文（Regular）の日本語に使うのと同じ太さ。W3 だと細すぎる。
+    static let font = makeFont(size: 17, weight: .regular, japanese: "HiraginoSans-W4", style: .body)
     /// タイトル（1行目）の字。本文より大きい太字（Web 版は 22px と 17px）
     static let titleFont = makeFont(
         size: 22, weight: .bold, japanese: "HiraginoSans-W6", style: .title2)
@@ -182,9 +183,9 @@ final class EditorController: NSObject, UITextViewDelegate {
     }
 
     /// これから打つ字を、カーソルがタイトルにあればタイトルの大きさ、本文にあれば本文の大きさにする
-    private func updateTypingAttributes(_ textView: UITextView) {
+    private func updateTypingAttributes(_ textView: UITextView, at location: Int? = nil) {
         let end = NoteText.titleEnd(in: textView.text as NSString)
-        let inTitle = textView.selectedRange.location <= end
+        let inTitle = (location ?? textView.selectedRange.location) <= end
         textView.typingAttributes = inTitle ? Self.titleAttributes : Self.attributes
     }
 
@@ -243,6 +244,9 @@ final class EditorController: NSObject, UITextViewDelegate {
         guard textView.markedTextRange == nil else { return true }
         switch NoteText.edit(in: textView.text as NSString, range: range, replacement: text) {
         case .allow:
+            // 打つ直前に、字の大きさを決め直す。タイトルのすぐ下の行の頭では、UIKit が
+            // 直前の字（タイトルの改行）の大きさを引き継ぐので、変換中の字がタイトルの字で出てしまう
+            updateTypingAttributes(textView, at: range.location)
             return true
         case .moveCursor(let location):
             let cursor = NSRange(location: location, length: 0)
