@@ -116,11 +116,11 @@ struct NoteWidgetView: View {
             if !entry.hasSnapshot {
                 Text("Nanamai を開くと、ここに出ます")
                     .font(.custom("HiraginoSans-W4", size: 13, relativeTo: .footnote))
-                    .foregroundStyle(Color("Ink").opacity(0.5))
+                    .foregroundStyle(Color("Ink").opacity(0.68))
             } else if entry.preview.isEmpty {
                 Text("白紙")
                     .font(.custom("HiraginoSans-W4", size: 14, relativeTo: .subheadline))
-                    .foregroundStyle(Color("Ink").opacity(0.4))
+                    .foregroundStyle(Color("Ink").opacity(0.68))
             } else {
                 if !entry.preview.title.isEmpty {
                     Text(entry.preview.title)
