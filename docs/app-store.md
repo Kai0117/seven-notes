@@ -120,7 +120,7 @@ Notes are stored on the device and synced via the user's private iCloud database
 
 ## スクリーンショット
 
-`docs/app-store/` に 6.9 インチ（1320 × 2868）。App Store Connect の「iPhone 6.9 インチディスプレイ」に 1〜7 の順で上げる。7枚すべて開いた状態で撮っていて、鍵は写っていない。見本の文は考えごとだけ。
+`docs/app-store/` に 6.9 インチ（1320 × 2868）。App Store Connect の必須の枠が「Dynamic Island搭載iPhone（中型ディスプレイ）」（6.1・6.3 インチ）に変わったので、同じ絵を 1206 × 2622 に縮めたものを `docs/app-store/6.3/` に置き、そちらを 1〜7 の順で上げた（1.1、2026-12-08）。7枚すべて開いた状態で撮っていて、鍵は写っていない。見本の文は考えごとだけ。
 
 | ファイル | 載せた一言 | 画面 |
 |---|---|---|
