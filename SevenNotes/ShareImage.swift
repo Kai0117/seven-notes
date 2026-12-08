@@ -68,8 +68,9 @@ struct ShareCardView: View {
             }
             Spacer(minLength: 40)
             Text(ShareCard.footer)
-                .font(.custom("HiraginoSans-W3", size: 10))
-                .foregroundStyle(Color("Ink").opacity(0.5))
+                // HIG の最小 11pt、4.5:1 以上（NoteColors.secondaryOpacity と同じ濃さ）
+                .font(.custom("HiraginoSans-W4", size: 11))
+                .foregroundStyle(Color("Ink").opacity(0.68))
                 .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 36)
