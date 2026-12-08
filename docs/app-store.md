@@ -26,53 +26,70 @@ https://claude.ai/artifact/NQ4hKwsuBxbwUEYunoZNzd
 - **プライバシーポリシー**：キットの本文に「5. 購入」（App Store が扱い、開発者は支払いの情報を受け取らない）を足した。【販売者名】は「Nanamai の開発者」にしてある。本名を出すなら書きかえる。
 - **サポート**：課金のよくある質問（4〜7枚目の使い方、購入を復元）を足した。
 
-## 次の版の掲載文（改善リスト 2026-12-07 への対応）
+## 次の版の掲載文（ASO 2026-12-08）
 
-申請キットの文から書き直したもの。次の版を審査に出すときに、App Store Connect に貼る。プロモーション用テキストだけは、審査なしで今すぐ変えられる。
+ウィジェットと画像でシェアが入った版のために書き直した。語の選び方と別の案は [aso.md](aso.md)。次の版を審査に出すときに App Store Connect に貼る。プロモーション用テキストだけは、審査なしで今すぐ変えられる。
+
+**名前**（30字まで。変えると次の版の審査で見られる）
+
+```text
+Nanamai - 7枚だけのメモ帳・思考整理
+```
 
 **サブタイトル**（30字まで）
 
 ```text
-7枚だけのシンプルなメモ帳・ノート
+シンプルなノート。ウィジェットで毎日見返す
 ```
 
 **キーワード**（100字まで。名前とサブタイトルに入っている語は入れない）
 
 ```text
-メモ,付箋,ふせん,ミニマル,思考整理,考える,集中,頭の整理,アイデア,問い,手帳,デジタルデトックス,ななまい,七枚
+付箋,ふせん,メモ,ミニマル,集中,頭の整理,考える,アイデア,問い,手帳,ジャーナル,内省,デジタルデトックス,ななまい,七枚,ホーム画面,習慣,振り返り,目標,日記,断捨離,余白
 ```
 
 **プロモーション用テキスト**（170字まで）
 
 ```text
-大事な問いに、何度でも戻ってこられる。Nanamai（ななまい＝七枚）は、書けるメモが7枚だけのアプリです。8枚目を書くなら、どれかを消す。その選ぶ時間が、考える時間になります。AIで広げて、7枚で固める。
+いちばん大事な問いを、ホーム画面のウィジェットに。Nanamai（ななまい＝七枚）は、書けるメモが7枚だけのメモ帳です。8枚目を書くなら、どれかを消す。その選ぶ時間が、考える時間になります。7枚のタイトルを1枚の画像にして、シェアもできます。
 ```
 
 **説明文**
 
 ```text
-AIで広げて、7枚で固める。
+AIと何時間も話したのに、結論を一行で言えない。
+メモはたまるのに、見返さない。
+Nanamai（ななまい＝七枚）は、書けるメモが7枚だけのメモ帳です。
 
-Nanamai（ななまい＝七枚）は、書けるメモが7枚だけのメモアプリです。
+AIで広げて、7枚で固める。
 大事な問いや書きかけの考えを置いておき、何度でも戻ってきて書き直す。そのための場所です。
 
 ■ 7枚だけだから、考えが深くなる
 8枚目は作れません。新しく書くなら、どれかを消す。
 何を残すかを選ぶ時間が、そのまま考える時間になります。
 
+■ ホーム画面のウィジェットで、毎日目に入る
+いちばん大事な1枚を、ホーム画面に置けます。
+開かなくても目に入るから、問いを忘れません。
+
+■ 7枚を、1枚の画像にしてシェア
+7枚のタイトルを並べた画像をつくれます。
+いま何を考えているかを、そのまま誰かに見せられます。
+
 ■ メモは、開発者にも見えません
-メモは、あなたのiPhoneと、あなた自身のiCloudにだけ保存されます。開発者のサーバーには送られません。
+メモは、あなたのiPhoneと、あなた自身のiCloudにだけ保存されます。開発者のサーバーには送られません。機種を変えても、そのまま残ります。
 
 ■ こんな人に
 ・毎日AIを使っていて、考えが散らかってきたと感じる人
 ・大事な問いに、何度も戻って考えたい人
 ・メモがたまりすぎて、見返さなくなった人
+・付箋や手帳のように、少ない枚数で頭を整理したい人
 
 ■ 使い方
 ・上から垂れる7本のしおり紐で、1枚ずつ切り替える
 ・1行目は、大きな字のタイトルになる
-・紐を長押しすると、コピー・共有・消す
-・メモはiCloudに残るので、機種を変えてもそのまま
+・紐を長押しすると、コピー・共有・消す・画像でシェア
+・ウィジェットは、ホーム画面を長押しして「Nanamai」を追加
 
 ■ はじめは3枚から
 1〜3枚目は無料です。少ない枚数で、何を残すかを選ぶところから始めてください。
@@ -82,11 +99,19 @@ Nanamai（ななまい＝七枚）は、書けるメモが7枚だけのメモア
 AIによる提案や要約、広告、アカウント登録、メモを無限に増やす機能。
 ```
 
+**このバージョンの新しいところ**
+
+```text
+・ホーム画面のウィジェットができました。選んだ1枚を、毎日目に入る場所に置けます。
+・7枚のタイトルを、1枚の画像にしてシェアできるようになりました（しおり紐を長押し →「7枚を画像でシェア」）。
+・購入画面の説明を、短く読みやすくしました。
+```
+
 **審査メモ**
 
 ```text
 This app is a simple note app that allows only 7 notes. No sign-in is required.
-To test: tap one of the 7 ribbons hanging from the top of the screen to switch notes, and write. Long-press a ribbon to copy, share or clear that note. Creating an 8th note is intentionally not possible; this limit is the core concept of the app.
+To test: tap one of the 7 ribbons hanging from the top of the screen to switch notes, and write. Long-press a ribbon to copy, share or clear that note, or to share the 7 titles as one image. A home screen widget shows one chosen note. Creating an 8th note is intentionally not possible; this limit is the core concept of the app.
 Notes 1-3 are free. Notes 4-7 unlock with a one-time in-app purchase. Tap a locked ribbon (with a lock icon) to see the purchase screen.
 Notes are stored on the device and synced via the user's private iCloud database (CloudKit). The developer cannot access user data. No ads, no analytics, no tracking.
 ```
@@ -95,17 +120,23 @@ Notes are stored on the device and synced via the user's private iCloud database
 
 ## スクリーンショット
 
-`docs/app-store/` に 6.9 インチ（1320 × 2868）。App Store Connect の「iPhone 6.9 インチディスプレイ」に 1〜5 の順で上げる。7枚すべて開いた状態で撮っていて、鍵は写っていない。見本の文は考えごとだけ。
+`docs/app-store/` に 6.9 インチ（1320 × 2868）。App Store Connect の「iPhone 6.9 インチディスプレイ」に 1〜7 の順で上げる。7枚すべて開いた状態で撮っていて、鍵は写っていない。見本の文は考えごとだけ。
 
 | ファイル | 載せた一言 | 画面 |
 |---|---|---|
-| `1.png` | AIは無限。ここは7枚。 | 上に7色のしおり紐を大きく。下に1枚目の画面 |
-| `2.png` | 考え続けたいことだけを、置いておく。 | 4枚目（問い）を書いているところ |
-| `3.png` | 8枚目は、作れない。だから大事なことだけ残る。 | 2枚目（迷っていること）と7本の紐 |
-| `4.png` | 8枚目を書くなら、どれかを消す。／選ぶ時間が、考える時間になる。 | 長押しの下見と「中身を消す」 |
-| `5.png` | 機種を変えても、メモはそのまま。／メモはあなたの iCloud だけに。開発者にも見えません。 | 5枚目（読んで考えたこと） |
+| `1.png` | AIは無限。ここは7枚。／考えることを、7つに絞るメモ帳。 | 上に7色のしおり紐を大きく。下に3枚目の画面 |
+| `2.png` | 考え続けたいことだけを、置いておく。／1行目が、そのままタイトルに。 | 4枚目（問い）を書いているところ |
+| `3.png` | ホーム画面で、毎日目に入る。／大事な問いを、ウィジェットに。 | ホーム画面のウィジェット（中：1枚目、小：今開いている1枚） |
+| `4.png` | 8枚目は、作れない。／だから、大事なことだけが残る。 | 2枚目（迷っていること）と7本の紐 |
+| `5.png` | 8枚目を書くなら、どれかを消す。／選ぶ時間が、考える時間になる。 | 長押しの下見とメニュー |
+| `6.png` | 7枚を、1枚の画像に。／いま考えていることを、そのままシェア。 | 書き出した画像と「7枚を画像でシェア」の画面 |
+| `7.png` | メモは、あなたのiCloudだけに。／開発者にも見えません。機種を変えても、そのまま。 | 5枚目（読んで考えたこと） |
 | `iap-review.png` | （一言なし） | アプリ内課金の審査用。購入画面 |
 
-作り方：シミュレータ（iPhone 18 Pro Max）で撮った画面を、HTML で一言と組み合わせ、Chrome のヘッドレスで書き出した。7枚を開いた状態は、開発版だけで効く起動オプション `-unlockAllForScreenshots` で作る（App Store 版には入らない）。
+作り方：シミュレータ（iPhone 18 Pro Max）で撮った画面を、HTML で一言と組み合わせ、Chrome のヘッドレスで書き出した。元の HTML と撮った画面は `docs/app-store/source/`。書き出しは次のとおり（`source/` の中で）：
 
-共有シートの画面（前の 4.png）は外した。iOS 標準の画面が主役になり、シミュレータで撮ったことも分かってしまうため。
+```bash
+for i in 1 2 3 4 5 6 7; do "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --allow-file-access-from-files --window-size=1320,2868 --screenshot=../$i.png "file://$PWD/$i.html"; done
+```
+
+7枚を開いた状態は、開発版だけで効く起動オプション `-unlockAllForScreenshots` で作る（App Store 版には入らない）。状態バーは `xcrun simctl status_bar booted override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3` でそろえた。
