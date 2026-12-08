@@ -18,7 +18,10 @@ final class NoteStore {
 
     /// いま開いているメモの番号（0〜6）。次に起動したときもここから始まる。
     var selected: Int {
-        didSet { defaults.set(selected, forKey: Self.selectedKey) }
+        didSet {
+            defaults.set(selected, forKey: Self.selectedKey)
+            updateMirror()
+        }
     }
 
     @ObservationIgnored private let directory: URL
@@ -30,6 +33,10 @@ final class NoteStore {
     @ObservationIgnored var didSave: ((Int) -> Void)?
     /// iCloud から届いた中身を入れたときに呼ぶ（開いている本文を入れ直すため）
     @ObservationIgnored var didReceive: ((Int) -> Void)?
+    /// ウィジェット用の写し。保存できたときと、開く枚を変えたときに置き直す
+    @ObservationIgnored var mirror: WidgetMirror? {
+        didSet { updateMirror() }
+    }
 
     private static let selectedKey = "selectedNote"
 
@@ -90,11 +97,25 @@ final class NoteStore {
             try texts[index].write(
                 to: Self.fileURL(for: index, in: directory), atomically: true, encoding: .utf8)
             unsaved.remove(index)
+            updateMirror()
             return true
         } catch {
             print("メモ\(index + 1)を保存できませんでした: \(error)")
             return false
         }
+    }
+
+    /// ウィジェットには、ファイルに書けた中身だけを渡す（まだ保存していない打ちかけは渡さない）
+    private func updateMirror() {
+        guard let mirror else { return }
+        let saved = (0..<Self.noteCount).map { index in
+            unsaved.contains(index) ? savedText(index) : texts[index]
+        }
+        mirror.update(texts: saved, selected: selected)
+    }
+
+    private func savedText(_ index: Int) -> String {
+        (try? String(contentsOf: Self.fileURL(for: index, in: directory), encoding: .utf8)) ?? ""
     }
 
     func saveAll() {

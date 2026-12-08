@@ -13,6 +13,10 @@ struct SevenNotesApp: App {
 
     init() {
         let store = NoteStore()
+        // ホーム画面のウィジェットに、保存できた7枚の写しを渡す（単体テストの間は渡さない）
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            store.mirror = WidgetMirror()
+        }
         let controller = EditorController(store: store)
         let sync = CloudSync.isEnabled ? CloudSync(store: store) : nil
         // 変換中の本文は書き換えないので、iCloud から届いた中身は変換が終わるまで待たせる

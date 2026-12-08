@@ -52,6 +52,15 @@ struct ContentView: View {
                 // 返金などで鍵がかかった枚を開いていたら、1枚目に戻す（中身は消さない）
                 if locked { controller.select(0) }
             }
+            .onOpenURL { url in
+                // ウィジェットを押したら、その1枚を開く。鍵のかかった枚なら購入画面を出す
+                guard let index = NoteLink.index(from: url) else { return }
+                if purchases.isOpen(index) {
+                    controller.select(index)
+                } else {
+                    wanted = WantedNote(index: index)
+                }
+            }
             .task(id: notice) {
                 guard let notice else { return }
                 try? await Task.sleep(for: notice.undo == nil ? .seconds(1.5) : .seconds(5))
