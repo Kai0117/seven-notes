@@ -334,6 +334,12 @@ struct EditorTests {
         #expect(EditorController.titleFont.fontDescriptor.symbolicTraits.contains(.traitBold))
     }
 
+    @Test func タイトルを上に寄せても本文の位置は変わらない() {
+        // 紐の下の空きを詰めた分だけタイトルの下を空ける。もとは 20 + 12
+        #expect(NoteTextView.topInset < 20)
+        #expect(NoteTextView.topInset + EditorController.titleSpacing == CGFloat(20 + 12))
+    }
+
     @Test func 本文の和文はiOSの本文と同じ太さ() {
         // iOS が本文（Regular）の日本語に使うのはヒラギノ角ゴ W4。それより細い W3 にしない
         let japanese = CTFontCreateForString(

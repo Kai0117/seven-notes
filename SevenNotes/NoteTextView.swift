@@ -8,10 +8,14 @@ import UIKit
 struct NoteTextView: UIViewRepresentable {
     let controller: EditorController
 
+    /// 紐の下からタイトルまでの空き。詰めた分はタイトルの下の空き（EditorController.titleSpacing）に回し、
+    /// 本文の位置は変えない（2つを足して 32）
+    static let topInset: CGFloat = 8
+
     func makeUIView(context: Context) -> UITextView {
         let textView = NoteEditorView()
         textView.backgroundColor = .clear
-        textView.textContainerInset = UIEdgeInsets(top: 20, left: 18, bottom: 32, right: 18)
+        textView.textContainerInset = UIEdgeInsets(top: Self.topInset, left: 18, bottom: 32, right: 18)
         textView.alwaysBounceVertical = true
         textView.keyboardDismissMode = .interactive
         // プレーンテキストとして扱う（AIへの指示文などで記号が勝手に変わらないように）

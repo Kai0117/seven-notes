@@ -34,6 +34,8 @@ final class EditorController: NSObject, UITextViewDelegate {
         size: 22, weight: .bold, japanese: "HiraginoSans-W6", style: .title2)
 
     static let lineSpacing: CGFloat = 8
+    /// タイトルの下の空き（NoteTextView.topInset と足して 32。本文の位置を変えないため）
+    static let titleSpacing: CGFloat = 24
 
     private static func makeFont(
         size: CGFloat, weight: UIFont.Weight, japanese: String, style: UIFont.TextStyle
@@ -57,7 +59,7 @@ final class EditorController: NSObject, UITextViewDelegate {
     static var titleAttributes: [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = 4
-        paragraph.paragraphSpacing = 12
+        paragraph.paragraphSpacing = titleSpacing
         return [
             .font: titleFont,
             .foregroundColor: UIColor(named: "Ink") ?? .label,
