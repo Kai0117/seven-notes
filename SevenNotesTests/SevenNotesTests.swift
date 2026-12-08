@@ -485,3 +485,16 @@ struct EditorTests {
         #expect(pointSize(textView, at: 0) == EditorController.titleFont.pointSize)
     }
 }
+
+struct PurchaseSheetCopyTests {
+    @Test func 説明は2行で一行が画面に収まる() {
+        let lines = PurchaseSheet.lead.split(separator: "\n")
+        #expect(lines.count <= 2)
+        for line in lines { #expect(line.count <= 20) }
+    }
+
+    @Test func ボタンは何が開くかと値段を出す() {
+        #expect(PurchaseSheet.buyTitle(price: "¥390") == "残りの4枚を開く（¥390）")
+        #expect(PurchaseSheet.buyTitle(price: nil) == "残りの4枚を開く")
+    }
+}

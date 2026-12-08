@@ -7,6 +7,15 @@ import SwiftUI
 struct PurchaseSheet: View {
     let purchases: Purchases
 
+    /// 説明は2行まで。1行は画面の幅（小さい iPhone で約20字）に収める
+    static let lead = "はじめは3枚で、選ぶ練習から。\n足りなくなったら、買い切りで7枚に。"
+
+    /// 押すと何が起きるかを先に、値段はかっこで添える
+    static func buyTitle(price: String?) -> String {
+        guard let price else { return "残りの4枚を開く" }
+        return "残りの4枚を開く（\(price)）"
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 16) {
@@ -23,7 +32,7 @@ struct PurchaseSheet: View {
                 .font(Font(EditorController.titleFont))
                 .padding(.bottom, 10)
 
-            Text("はじめは3枚から。\n少ない枚数で、何を残すかを選ぶところから始めます。\n3枚では足りなくなったら、買い切りで4〜7枚目も。\n同じ Apple アカウントの iPhone なら、どれでも使えます。")
+            Text(Self.lead)
                 .font(.subheadline)
                 .lineSpacing(4)
                 .multilineTextAlignment(.center)
@@ -38,9 +47,9 @@ struct PurchaseSheet: View {
                     if purchases.isWorking {
                         ProgressView().tint(Color("Paper"))
                     } else if let product = purchases.product {
-                        Text("\(product.displayPrice)で開く")
+                        Text(Self.buyTitle(price: product.displayPrice))
                     } else {
-                        Text("開く")
+                        Text(Self.buyTitle(price: nil))
                     }
                 }
                 .font(.headline)
@@ -74,7 +83,7 @@ struct PurchaseSheet: View {
         .padding(.top, 32)
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .presentationDetents([.height(380)])
+        .presentationDetents([.height(320)])
         .presentationDragIndicator(.visible)
         .presentationBackground(Color("Paper"))
         .task { await purchases.loadProduct() }
