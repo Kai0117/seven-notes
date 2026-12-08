@@ -162,6 +162,44 @@ struct OnboardingTests {
 // MARK: - しおり紐の色
 
 struct NoteColorsTests {
+    /// WCAG のコントラスト比（HIG の「アクセシビリティ」が使う基準）
+    private static func contrast(_ a: UIColor, _ b: UIColor) -> Double {
+        func luminance(_ color: UIColor) -> Double {
+            var (r, g, bl, al): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            color.getRed(&r, green: &g, blue: &bl, alpha: &al)
+            func lin(_ c: CGFloat) -> Double {
+                let c = Double(c)
+                return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(bl)
+        }
+        let (x, y) = (luminance(a), luminance(b))
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+    }
+
+    /// 背景に Ink を opacity の割合で重ねた色
+    private static func ink(_ opacity: Double, over background: UIColor, _ traits: UITraitCollection) -> UIColor {
+        let ink = UIColor(named: "Ink")!.resolvedColor(with: traits)
+        var (r1, g1, b1, a1): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        var (r2, g2, b2, a2): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        ink.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+        background.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+        let t = CGFloat(opacity)
+        return UIColor(red: r2 + (r1 - r2) * t, green: g2 + (g1 - g2) * t, blue: b2 + (b1 - b2) * t, alpha: 1)
+    }
+
+    @Test func 補足の文字と鍵の印はどの枚の色でも読める濃さ() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            let paper = UIColor(named: "Paper")!.resolvedColor(with: traits)
+            let backgrounds = [paper] + (0..<NoteStore.noteCount).map { NoteColors.screen($0).resolvedColor(with: traits) }
+            for background in backgrounds {
+                #expect(Self.contrast(Self.ink(NoteColors.secondaryOpacity, over: background, traits), background) >= 4.5)
+                #expect(Self.contrast(Self.ink(NoteColors.glyphOpacity, over: background, traits), background) >= 3)
+            }
+        }
+    }
+
     @Test func 紐の色はWeb版と同じ() {
         let light = UITraitCollection(userInterfaceStyle: .light)
         var (r, g, b, a): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)

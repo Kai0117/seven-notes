@@ -202,7 +202,7 @@ private struct GuidePage: View {
             if let lead {
                 Text(lead)
                     .font(.subheadline)
-                    .foregroundStyle(Color("Ink").opacity(0.6))
+                    .foregroundStyle(Color("Ink").opacity(NoteColors.secondaryOpacity))
                     .padding(.bottom, 10)
             }
             Text(Copy.titles[index])
@@ -254,7 +254,7 @@ struct GuideRibbons: View {
                     if locked {
                         Image(systemName: "lock")
                             .font(.system(size: 9, weight: .medium))
-                            .foregroundStyle(Color("Ink").opacity(0.4))
+                            .foregroundStyle(Color("Ink").opacity(NoteColors.glyphOpacity))
                     }
                 }
                 .frame(width: 44, height: 47, alignment: .top)
