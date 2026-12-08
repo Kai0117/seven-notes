@@ -23,8 +23,16 @@ struct SevenNotesApp: App {
         _sync = State(initialValue: sync)
         // もうメモを書いている人（前の版から上げた人など）には、ガイドを出さない
         let defaults = UserDefaults.standard
-        if !Onboarding.shouldShow(
-            hasSeen: defaults.bool(forKey: Onboarding.seenKey), texts: store.texts)
+        #if DEBUG
+            // 開発中の確認用：起動引数 -showGuide を付けると、メモを消さずに初回ガイドをもう一度出す
+            let showsGuideAgain = ProcessInfo.processInfo.arguments.contains("-showGuide")
+            if showsGuideAgain { defaults.removeObject(forKey: Onboarding.seenKey) }
+        #else
+            let showsGuideAgain = false
+        #endif
+        if !showsGuideAgain
+            && !Onboarding.shouldShow(
+                hasSeen: defaults.bool(forKey: Onboarding.seenKey), texts: store.texts)
         {
             defaults.set(true, forKey: Onboarding.seenKey)
         }
