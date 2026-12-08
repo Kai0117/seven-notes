@@ -1,0 +1,5 @@
+html,body{margin:0;width:1320px;height:2868px;overflow:hidden;background:#F5F3EE}
+body{display:flex;flex-direction:column;align-items:center;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;color:#1f2023}
+h1{margin:210px 90px 0;font-size:84px;line-height:1.45;font-weight:700;text-align:center;letter-spacing:.02em;word-break:keep-all;overflow-wrap:anywhere}
+p{margin:36px 90px 0;font-size:44px;line-height:1.6;font-weight:500;text-align:center;color:rgba(31,32,35,.6);word-break:keep-all}
+img.phone{margin-top:100px;width:1010px;border-radius:96px;box-shadow:0 30px 80px rgba(60,50,30,.22),0 0 0 2px rgba(31,32,35,.06)}
