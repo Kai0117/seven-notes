@@ -14,6 +14,8 @@ struct ContentView: View {
     @State private var notice: Notice?
     /// 購入画面を出しているときの、押された鍵の枚（買えたらそこを開く）
     @State private var wanted: WantedNote?
+    /// 「7枚を画像でシェア」の画面を出しているか
+    @State private var isSharingImage = false
 
     var body: some View {
         NoteTextView(controller: controller)
@@ -32,7 +34,11 @@ struct ContentView: View {
                     onSelect: { controller.select($0) },
                     onLocked: { wanted = WantedNote(index: $0) },
                     onCopy: copy,
-                    onClear: clear)
+                    onClear: clear,
+                    onShareImage: {
+                        controller.saveVisibleText()
+                        isSharingImage = true
+                    })
             }
             // 時計や電池の並ぶ一番上の帯まで、開いている枚の色で染める。
             // （Web 版は Safari がこの帯を塗り直さないので紙の色のままだが、アプリではその制約がない）
@@ -41,6 +47,9 @@ struct ContentView: View {
             .sensoryFeedback(.selection, trigger: store.selected)
             .sheet(item: $wanted) { _ in
                 PurchaseSheet(purchases: purchases)
+            }
+            .sheet(isPresented: $isSharingImage) {
+                ShareImageSheet(texts: store.texts, isOpen: { purchases.isOpen($0) })
             }
             .onChange(of: purchases.isUnlocked) { _, unlocked in
                 // 買えたら、押した枚を開く

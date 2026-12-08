@@ -13,6 +13,8 @@ struct Ribbons: View {
     let onLocked: (Int) -> Void
     let onCopy: (Int) -> Void
     let onClear: (Int) -> Void
+    /// 7枚の1行目をまとめた画像でシェアする
+    let onShareImage: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -68,6 +70,8 @@ struct Ribbons: View {
             .disabled(text.isEmpty)
             Button("中身を消す", systemImage: "eraser", role: .destructive) { onClear(index) }
                 .disabled(text.isEmpty)
+            Divider()
+            Button("7枚を画像でシェア", systemImage: "photo.on.rectangle") { onShareImage() }
         } preview: {
             NotePreview(text: text)
         }
