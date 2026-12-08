@@ -151,9 +151,7 @@ struct OnboardingTests {
     @Test func ガイドは3枚で見出しと文がそろっている() {
         #expect(Copy.titles.count == Onboarding.pageCount)
         #expect(Copy.bodies.count == Onboarding.pageCount)
-        #expect(!Copy.lead(.yes).isEmpty)
-        #expect(!Copy.lead(.no).isEmpty)
-        #expect(Copy.lead(.yes) != Copy.lead(.no))
+        #expect(!Copy.lead.isEmpty)
     }
 }
 

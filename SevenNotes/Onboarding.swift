@@ -3,8 +3,7 @@ import UIKit
 
 /// 初めて開いたときだけ出す、問い1つと短いガイド（3枚）。
 ///
-/// - 問いへの答えは、どこにも送らず、保存もしない。ガイドの最初の一言が変わるだけ。
-///   どちらを選んでも、同じガイドへ進む。
+/// - 問いは投げかけるだけで、答えは求めない（はい・いいえのボタンは置かない）。「次へ」でガイドへ進む。
 /// - いつでも「とばす」で終われる。終えたかどうかだけを端末に覚える（`seenKey`）。
 /// - 書く画面（本文の欄）とは別の画面なので、日本語の変換まわりには関わらない。
 ///   終えると書く画面に替わり、そこで初めてカーソルが立つ。
@@ -18,32 +17,29 @@ struct Onboarding: View {
         !hasSeen && texts.allSatisfy(\.isEmpty)
     }
 
-    enum Answer: Equatable {
-        case yes, no
-    }
-
     let onFinish: () -> Void
 
-    @State private var answer: Answer?
+    /// 問いを読み終えて、ガイドに進んだか
+    @State private var showsGuide = false
     @State private var page = 0
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            if let answer {
-                guide(after: answer)
+            if showsGuide {
+                guide
                     .transition(.opacity)
             } else {
                 question
                     .transition(.opacity)
             }
             // 最後の枚では「書きはじめる」と同じなので出さない
-            if !(answer != nil && page == Self.pageCount - 1) {
+            if !(showsGuide && page == Self.pageCount - 1) {
                 skipButton
             }
         }
         .foregroundStyle(Color("Ink"))
         .background(Color("Paper").ignoresSafeArea())
-        .animation(.easeOut(duration: 0.3), value: answer)
+        .animation(.easeOut(duration: 0.3), value: showsGuide)
     }
 
     private var skipButton: some View {
@@ -72,39 +68,23 @@ struct Onboarding: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            // どちらも同じ見た目にして、片方へ誘わない
-            VStack(spacing: 12) {
-                answerButton(Copy.yes, .yes)
-                answerButton(Copy.no, .no)
+            // ガイドの「次へ」と同じ場所・同じ見た目にして、押す場所が動かないようにする
+            HStack {
+                Spacer()
+                nextButton("次へ") { showsGuide = true }
             }
         }
         .padding(.horizontal, 28)
         .padding(.bottom, 20)
     }
 
-    private func answerButton(_ title: String, _ value: Answer) -> some View {
-        Button {
-            answer = value
-        } label: {
-            Text(title)
-                .font(.body.weight(.medium))
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .contentShape(Rectangle())
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(Color("Ink").opacity(0.25), lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(value == .yes ? "answer-yes" : "answer-no")
-    }
-
     // MARK: ガイド
 
-    private func guide(after answer: Answer) -> some View {
+    private var guide: some View {
         VStack(spacing: 0) {
             TabView(selection: $page) {
                 ForEach(0..<Self.pageCount, id: \.self) { index in
-                    GuidePage(index: index, lead: index == 0 ? Copy.lead(answer) : nil)
+                    GuidePage(index: index, lead: index == 0 ? Copy.lead : nil)
                         .tag(index)
                 }
             }
@@ -123,27 +103,31 @@ struct Onboarding: View {
                 .accessibilityElement()
                 .accessibilityLabel("\(page + 1) / \(Self.pageCount)")
                 Spacer()
-                Button {
+                nextButton(page < Self.pageCount - 1 ? "次へ" : "書きはじめる") {
                     if page < Self.pageCount - 1 {
                         withAnimation { page += 1 }
                     } else {
                         onFinish()
                     }
-                } label: {
-                    Text(page < Self.pageCount - 1 ? "次へ" : "書きはじめる")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Color("Paper"))
-                        .padding(.horizontal, 26)
-                        .frame(minHeight: 50)
-                        .background(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color("Ink")))
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("next")
             }
             .padding(.horizontal, 28)
             .padding(.bottom, 20)
         }
+    }
+
+    private func nextButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color("Paper"))
+                .padding(.horizontal, 26)
+                .frame(minHeight: 50)
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color("Ink")))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("next")
     }
 
     // MARK: 字
@@ -160,16 +144,9 @@ struct Onboarding: View {
 /// 画面の言葉。差し替えやすいよう、ここに集めておく。
 enum Copy {
     static let question = "AI疲れ、\nしていませんか？"
-    static let yes = "している"
-    static let no = "していない"
 
-    /// 答えによって変わるのは、ガイドの最初の一言だけ
-    static func lead(_ answer: Onboarding.Answer) -> String {
-        switch answer {
-        case .yes: "ここは、AIの入っていないメモです。"
-        case .no: "AIと考えたことも、ここに置いておけます。"
-        }
-    }
+    /// ガイドの最初の一言（問いを受けて）
+    static let lead = "ここは、AIの入っていないメモです。"
 
     static let titles = [
         "書けるのは、7枚だけ。",
