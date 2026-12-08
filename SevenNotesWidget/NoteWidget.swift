@@ -20,6 +20,8 @@ struct NoteWidget: Widget {
         .configurationDisplayName("1枚")
         .description("今開いている1枚か、選んだ1枚を出します。")
         .supportedFamilies([.systemSmall, .systemMedium])
+        // 余白は標準より詰めて、自分で付ける（NoteWidgetView.margin）
+        .contentMarginsDisabled()
     }
 }
 
@@ -102,40 +104,47 @@ struct NoteWidgetView: View {
     let entry: NoteEntry
     @Environment(\.widgetFamily) private var family
 
+    /// 上下左右の余白（標準の約16より詰める）
+    static let margin: CGFloat = 12
+    /// 紐の幅と、紐と文字のあいだ
+    private static let ribbonWidth: CGFloat = 8
+    private static let ribbonGap: CGFloat = 10
+
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            // その枚の色のしおり紐を1本
+        // 文字は上下の真ん中に置く（短いメモでも下が空かないように）
+        VStack(alignment: .leading, spacing: 6) {
+            if !entry.hasSnapshot {
+                Text("Nanamai を開くと、ここに出ます")
+                    .font(.custom("HiraginoSans-W4", size: 13, relativeTo: .footnote))
+                    .foregroundStyle(Color("Ink").opacity(0.5))
+            } else if entry.preview.isEmpty {
+                Text("白紙")
+                    .font(.custom("HiraginoSans-W4", size: 14, relativeTo: .subheadline))
+                    .foregroundStyle(Color("Ink").opacity(0.4))
+            } else {
+                if !entry.preview.title.isEmpty {
+                    Text(entry.preview.title)
+                        .font(.custom("HiraginoSans-W6", size: 15, relativeTo: .headline))
+                        .lineLimit(2)
+                }
+                if !entry.preview.body.isEmpty {
+                    Text(entry.preview.body)
+                        .font(.custom("HiraginoSans-W4", size: 13, relativeTo: .footnote))
+                        .lineSpacing(3)
+                        .foregroundStyle(Color("Ink").opacity(0.75))
+                        .lineLimit(family == .systemSmall ? 4 : 5)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(.leading, Self.margin + Self.ribbonWidth + Self.ribbonGap)
+        .padding([.trailing, .vertical], Self.margin)
+        .overlay(alignment: .topLeading) {
+            // その枚の色のしおり紐を1本、上の縁から垂らす
             RibbonMark()
                 .fill(Color(NoteColors.ribbon(entry.index)))
-                .frame(width: 8, height: family == .systemSmall ? 26 : 30)
-                .padding(.top, -16)
-
-            VStack(alignment: .leading, spacing: 6) {
-                if !entry.hasSnapshot {
-                    Text("Nanamai を開くと、ここに出ます")
-                        .font(.custom("HiraginoSans-W3", size: 13, relativeTo: .footnote))
-                        .foregroundStyle(Color("Ink").opacity(0.5))
-                } else if entry.preview.isEmpty {
-                    Text("白紙")
-                        .font(.custom("HiraginoSans-W3", size: 14, relativeTo: .subheadline))
-                        .foregroundStyle(Color("Ink").opacity(0.4))
-                } else {
-                    if !entry.preview.title.isEmpty {
-                        Text(entry.preview.title)
-                            .font(.custom("HiraginoSans-W6", size: 15, relativeTo: .headline))
-                            .lineLimit(2)
-                    }
-                    if !entry.preview.body.isEmpty {
-                        Text(entry.preview.body)
-                            .font(.custom("HiraginoSans-W3", size: 13, relativeTo: .footnote))
-                            .lineSpacing(3)
-                            .foregroundStyle(Color("Ink").opacity(0.75))
-                            .lineLimit(family == .systemSmall ? 4 : 5)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(width: Self.ribbonWidth, height: family == .systemSmall ? 26 : 30)
+                .padding(.leading, Self.margin)
         }
         .foregroundStyle(Color("Ink"))
         .containerBackground(for: .widget) {
