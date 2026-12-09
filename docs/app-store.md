@@ -142,7 +142,9 @@ Notes are stored on the device and synced via the user's private iCloud database
 作り方：シミュレータ（iPhone 18 Pro Max）で撮った画面を、HTML で一言と組み合わせ、Chrome のヘッドレスで書き出した。元の HTML と撮った画面は `docs/app-store/source/`。書き出しは次のとおり（`source/` の中で）：
 
 ```bash
-for i in 1 2 3 4 5 6 7; do "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --allow-file-access-from-files --window-size=1320,2868 --screenshot=../$i.png "file://$PWD/$i.html"; done
+python3 docs/app-store/source/build.py
 ```
+
+撮った画面は表示する幅にあらかじめ縮め、Chrome では 1:1 で描きます（あとから縮めると文字がぼけるため）。6.9 インチ（1320×2868）と 6.3 インチ（1206×2622）を両方とも直接書き出します。
 
 7枚を開いた状態は、開発版だけで効く起動オプション `-unlockAllForScreenshots` で作る（App Store 版には入らない）。状態バーは `xcrun simctl status_bar booted override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3` でそろえた。
