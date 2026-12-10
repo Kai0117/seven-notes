@@ -42,7 +42,8 @@ struct ContentView: View {
             }
             // 時計や電池の並ぶ一番上の帯まで、開いている枚の色で染める。
             // （Web 版は Safari がこの帯を塗り直さないので紙の色のままだが、アプリではその制約がない）
-            .background(Color(NoteColors.screen(store.selected)), ignoresSafeAreaEdges: .all)
+            // キーボードの後ろ（箇条書きとマーカーのボタンが浮かぶところ）まで染める
+            .background { Color(NoteColors.screen(store.selected)).ignoresSafeArea() }
             .animation(.easeOut(duration: 0.2), value: notice)
             .sensoryFeedback(.selection, trigger: store.selected)
             .sheet(item: $wanted) { _ in

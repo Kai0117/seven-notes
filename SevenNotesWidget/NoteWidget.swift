@@ -2,7 +2,7 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// ホーム画面のウィジェット。今開いている1枚（または選んだ1枚）を出す。
+/// ホーム画面とロック画面のウィジェット。今開いている1枚（または選んだ1枚）を出す。
 /// 大事な問いほど、急ぎの仕事に押されて開かなくなる。開かなくても目に入るようにする。
 @main
 struct NanamaiWidgets: WidgetBundle {
@@ -19,7 +19,8 @@ struct NoteWidget: Widget {
         }
         .configurationDisplayName("1枚")
         .description("今開いている1枚か、選んだ1枚を出します。")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        // ロック画面は、タイトルと本文の頭（長方形）と、タイトルだけ（時計の上の1行）
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
         // 余白は標準より詰めて、自分で付ける（NoteWidgetView.margin）
         .contentMarginsDisabled()
     }
@@ -113,6 +114,15 @@ struct NoteWidgetView: View {
     private static let titleSpacing: CGFloat = 14
 
     var body: some View {
+        switch family {
+        case .accessoryRectangular, .accessoryInline:
+            LockScreenNoteView(entry: entry, family: family)
+        default:
+            homeScreen
+        }
+    }
+
+    private var homeScreen: some View {
         // 文字は上下の真ん中に置く（短いメモでも下が空かないように）
         VStack(alignment: .leading, spacing: Self.titleSpacing) {
             if !entry.hasSnapshot {
@@ -169,5 +179,63 @@ struct RibbonMark: Shape {
         path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
         path.closeSubpath()
         return path
+    }
+}
+
+/// ロック画面のウィジェット。ロック画面は壁紙に合わせた1色で描かれるので、紐の色は使わず、
+/// 字の太さだけでタイトルと本文を分ける。
+struct LockScreenNoteView: View {
+    let entry: NoteEntry
+    let family: WidgetFamily
+
+    /// 中身がないときの一言
+    private var placeholder: String? {
+        if !entry.hasSnapshot { return "Nanamai を開くと、ここに出ます" }
+        if entry.preview.isEmpty { return "白紙" }
+        return nil
+    }
+
+    var body: some View {
+        Group {
+            if family == .accessoryInline {
+                // 時計の上の1行：タイトル（なければ本文の頭）だけ
+                Label(inlineText, systemImage: "bookmark.fill")
+            } else {
+                rectangular
+            }
+        }
+        .containerBackground(for: .widget) { Color.clear }
+        .widgetURL(NoteLink.url(for: entry.index))
+    }
+
+    private var inlineText: String {
+        if let placeholder { return placeholder }
+        let title = entry.preview.title
+        return title.isEmpty ? String(entry.preview.body.prefix { $0 != "\n" }) : title
+    }
+
+    private var rectangular: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let placeholder {
+                Text(placeholder)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+            } else {
+                if !entry.preview.title.isEmpty {
+                    Text(entry.preview.title)
+                        .font(.custom("HiraginoSans-W6", size: 15, relativeTo: .headline))
+                        .lineLimit(1)
+                        // 長いタイトルは、切るより少し縮めて1行に収める
+                        .minimumScaleFactor(0.8)
+                        .widgetAccentable()
+                }
+                if !entry.preview.body.isEmpty {
+                    Text(entry.preview.body)
+                        .font(.custom("HiraginoSans-W4", size: 13, relativeTo: .footnote))
+                        .lineLimit(entry.preview.title.isEmpty ? 3 : 2)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 }

@@ -23,6 +23,14 @@ enum NoteColors {
         }
     }
 
+    /// マーカーの色：その枚の紐の色を、字が読める薄さで敷く
+    static func highlight(_ index: Int) -> UIColor {
+        let tint = ribbon(index)
+        return UIColor { traits in
+            tint.resolvedColor(with: traits).withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.35 : 0.3)
+        }
+    }
+
     /// 書く面の色：紙に、開いている枚の紐の色を1割だけ混ぜる（Web 版の color-mix と同じ）
     static func screen(_ index: Int) -> UIColor {
         let paper = UIColor(named: "Paper") ?? .systemBackground

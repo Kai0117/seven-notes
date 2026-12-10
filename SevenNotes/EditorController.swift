@@ -12,6 +12,15 @@ import UIKit
 final class EditorController: NSObject, UITextViewDelegate {
     let store: NoteStore
     private weak var textView: UITextView?
+    /// 最後に書式を付けたときの中身（同じなら付け直さない）
+    private var styledText: String?
+    /// キーボードの上の「箇条書き」（タイトルの中では押せない）
+    private lazy var bulletButton = makeButton(symbol: "list.bullet", label: "箇条書き") { [weak self] in
+        self?.toggleBullet()
+    }
+    private lazy var highlightButton = makeButton(symbol: "highlighter", label: "マーカー") { [weak self] in
+        self?.toggleHighlight()
+    }
     /// メモごとのカーソル位置（アプリを開いている間だけ覚える）
     private var selections: [Int: NSRange] = [:]
     /// 変換が終わったときに呼ぶ（iCloud から届いて待たせていた中身を入れるため）
@@ -67,12 +76,47 @@ final class EditorController: NSObject, UITextViewDelegate {
         ]
     }
 
-    /// 中身に、タイトルと本文の字の大きさを付ける
-    static func styled(_ text: String) -> NSAttributedString {
-        let result = NSMutableAttributedString(string: text, attributes: attributes)
-        result.setAttributes(titleAttributes, range: NoteText.titleParagraph(in: text as NSString))
+    /// 中身に、タイトルと本文の字の大きさ、箇条書きの字下げ、マーカーを付ける
+    static func styled(_ text: String, index: Int = 0) -> NSAttributedString {
+        let result = NSMutableAttributedString(string: text)
+        applyStyle(to: result, index: index)
         return result
     }
+
+    /// 書式を付け直す。字は変えないので、カーソルや取り消しの履歴はそのまま。
+    static func applyStyle(to storage: NSMutableAttributedString, index: Int) {
+        let text = storage.string as NSString
+        let title = NoteText.titleParagraph(in: text)
+        storage.setAttributes(attributes, range: NSRange(location: 0, length: storage.length))
+        storage.setAttributes(titleAttributes, range: title)
+
+        // 箇条書き：折り返した2行目からを、記号のあとにそろえる
+        var location = NSMaxRange(title)
+        while location < text.length {
+            let line = NoteFormat.lineRange(in: text, at: location)
+            if let prefix = NoteFormat.listPrefix(in: text, line: line) {
+                let paragraph = NSMutableParagraphStyle()
+                paragraph.lineSpacing = lineSpacing
+                paragraph.headIndent = ceil(
+                    text.substring(with: prefix.range).size(withAttributes: [.font: font]).width)
+                let end = min(NSMaxRange(line) + 1, text.length)
+                storage.addAttribute(
+                    .paragraphStyle, value: paragraph, range: NSRange(location: line.location, length: end - line.location))
+            }
+            location = NSMaxRange(line) + 1
+        }
+
+        // マーカー：中身にその枚の紐の色を敷き、「==」は薄くする
+        for highlight in NoteFormat.highlights(in: text) {
+            storage.addAttribute(.backgroundColor, value: NoteColors.highlight(index), range: highlight.content)
+            for mark in [highlight.open, highlight.close] {
+                storage.addAttribute(.foregroundColor, value: markColor, range: mark)
+            }
+        }
+    }
+
+    /// マーカーの「==」の色（字として残すが、目立たせない）
+    static let markColor = (UIColor(named: "Ink") ?? .label).withAlphaComponent(0.3)
 
     // MARK: つなぐ
 
@@ -80,7 +124,62 @@ final class EditorController: NSObject, UITextViewDelegate {
         self.textView = textView
         textView.delegate = self
         (textView as? NoteEditorView)?.onUpArrow = { [weak self] in self?.upArrow() ?? false }
+        textView.inputAccessoryView = makeAccessory()
         show(store.selected)
+    }
+
+    // MARK: 箇条書きとマーカー
+
+    /// キーボードの上の帯。箇条書きとマーカーの2つだけ
+    private func makeAccessory() -> UIView {
+        let bar = UIToolbar(frame: CGRect(x: 0, y: 0, width: 320, height: 44))
+        bar.items = [bulletButton, .fixedSpace(8), highlightButton, .flexibleSpace()]
+        bar.tintColor = UIColor(named: "Ink") ?? .label
+        // 帯は透明にして、書く面の色を透かす（ボタンだけが浮かぶように）
+        let appearance = UIToolbarAppearance()
+        appearance.configureWithTransparentBackground()
+        bar.standardAppearance = appearance
+        bar.compactAppearance = appearance
+        bar.scrollEdgeAppearance = appearance
+        bar.sizeToFit()
+        return bar
+    }
+
+    private func makeButton(symbol: String, label: String, action: @escaping () -> Void) -> UIBarButtonItem {
+        let item = UIBarButtonItem(image: UIImage(systemName: symbol), primaryAction: UIAction { _ in action() })
+        item.accessibilityLabel = label
+        return item
+    }
+
+    /// カーソルのある行（選んでいる行）に「・」を付ける、または外す
+    func toggleBullet() {
+        guard let textView else { return }
+        commitComposition()
+        guard let change = NoteFormat.toggleBullet(in: textView.text as NSString, selection: textView.selectedRange)
+        else { return }
+        apply(change, to: textView)
+    }
+
+    /// 選んだところにマーカーを引く、または外す
+    func toggleHighlight() {
+        guard let textView else { return }
+        commitComposition()
+        apply(NoteFormat.toggleHighlight(in: textView.text as NSString, selection: textView.selectedRange), to: textView)
+    }
+
+    /// 書き換えを、取り消しできる形で当てる
+    private func apply(_ change: NoteFormat.Change, to textView: UITextView) {
+        if change.range.length > 0 || !change.replacement.isEmpty,
+            let start = textView.position(from: textView.beginningOfDocument, offset: change.range.location),
+            let end = textView.position(from: start, offset: change.range.length),
+            let range = textView.textRange(from: start, to: end)
+        {
+            textView.replace(range, withText: change.replacement)
+        }
+        textView.selectedRange = change.selection
+        textView.scrollRangeToVisible(change.selection)
+        textDidChange(textView)
+        updateTypingAttributes(textView)
     }
 
     func focus() {
@@ -153,7 +252,8 @@ final class EditorController: NSObject, UITextViewDelegate {
     private func show(_ index: Int) {
         guard let textView else { return }
         let text = store.texts[index]
-        textView.attributedText = Self.styled(text)
+        textView.attributedText = Self.styled(text, index: index)
+        styledText = text
         textView.tintColor = NoteColors.ribbon(index)  // カーソルはその枚の紐の色
         // 別のメモでの編集を「取り消し」で持ち込まないように
         textView.undoManager?.removeAllActions()
@@ -174,7 +274,8 @@ final class EditorController: NSObject, UITextViewDelegate {
         let text = store.texts[index]
         guard textView.text != text else { return }
         var range = textView.selectedRange
-        textView.attributedText = Self.styled(text)
+        textView.attributedText = Self.styled(text, index: index)
+        styledText = text
         textView.tintColor = NoteColors.ribbon(index)  // カーソルはその枚の紐の色
         textView.undoManager?.removeAllActions()
         let length = (text as NSString).length
@@ -186,39 +287,29 @@ final class EditorController: NSObject, UITextViewDelegate {
 
     /// これから打つ字を、カーソルがタイトルにあればタイトルの大きさ、本文にあれば本文の大きさにする
     private func updateTypingAttributes(_ textView: UITextView, at location: Int? = nil) {
-        let end = NoteText.titleEnd(in: textView.text as NSString)
-        let inTitle = (location ?? textView.selectedRange.location) <= end
-        textView.typingAttributes = inTitle ? Self.titleAttributes : Self.attributes
-    }
-
-    /// 改行を入れたり消したりして、タイトルと本文の境目が動いたときに、字の大きさを付け直す。
-    /// 変換中は触らない。
-    private func restyleIfNeeded(_ textView: UITextView) {
-        guard textView.markedTextRange == nil else { return }
-        let storage = textView.textStorage
-        let title = NoteText.titleParagraph(in: storage.string as NSString)
-        let body = NSRange(location: NSMaxRange(title), length: storage.length - NSMaxRange(title))
-        guard
-            Self.hasWrongSize(storage, in: title, expected: Self.titleFont)
-                || Self.hasWrongSize(storage, in: body, expected: Self.font)
-        else { return }
-        storage.beginEditing()
-        storage.setAttributes(Self.attributes, range: body)
-        storage.setAttributes(Self.titleAttributes, range: title)
-        storage.endEditing()
-    }
-
-    /// 範囲の中に、決めた大きさでない字があるか（絵文字は別のフォントに置き換わるので、大きさだけで見る）
-    private static func hasWrongSize(_ storage: NSTextStorage, in range: NSRange, expected: UIFont) -> Bool {
-        guard range.length > 0 else { return false }
-        var wrong = false
-        storage.enumerateAttribute(.font, in: range) { value, _, stop in
-            if (value as? UIFont)?.pointSize != expected.pointSize {
-                wrong = true
-                stop.pointee = true
-            }
+        let text = textView.text as NSString
+        let end = NoteText.titleEnd(in: text)
+        let caret = location ?? textView.selectedRange.location
+        let inTitle = caret <= end
+        var typing = inTitle ? Self.titleAttributes : Self.attributes
+        // マーカーの中で打つ字にも、色を敷いておく（打ったあとに付け直すまでのあいだ）
+        if NoteFormat.highlights(in: text).contains(where: {
+            caret > $0.content.location && caret <= NSMaxRange($0.content)
+        }) {
+            typing[.backgroundColor] = NoteColors.highlight(store.selected)
         }
-        return wrong
+        textView.typingAttributes = typing
+        bulletButton.isEnabled = NSMaxRange(textView.selectedRange) > end
+    }
+
+    /// 中身が変わったら、書式を付け直す（タイトルと本文の境目・箇条書き・マーカー）。変換中は触らない。
+    private func restyleIfNeeded(_ textView: UITextView) {
+        guard textView.markedTextRange == nil, textView.text != styledText else { return }
+        let storage = textView.textStorage
+        storage.beginEditing()
+        Self.applyStyle(to: storage, index: store.selected)
+        storage.endEditing()
+        styledText = textView.text
     }
 
     private func updatePlaceholder(_ textView: UITextView) {
@@ -246,6 +337,23 @@ final class EditorController: NSObject, UITextViewDelegate {
         guard textView.markedTextRange == nil else { return true }
         switch NoteText.edit(in: textView.text as NSString, range: range, replacement: text) {
         case .allow:
+            // 箇条書きの行での改行：次の行にも記号を付ける。記号だけの行なら箇条書きを終える
+            if text == "\n" {
+                switch NoteFormat.returnKey(in: textView.text as NSString, range: range) {
+                case .none:
+                    break
+                case .insert(let continuation):
+                    textView.insertText(continuation)
+                    textView.scrollRangeToVisible(textView.selectedRange)
+                    return false
+                case .removePrefix(let prefix):
+                    apply(
+                        NoteFormat.Change(
+                            range: prefix, replacement: "", selection: NSRange(location: prefix.location, length: 0)),
+                        to: textView)
+                    return false
+                }
+            }
             // 打つ直前に、字の大きさを決め直す。タイトルのすぐ下の行の頭では、UIKit が
             // 直前の字（タイトルの改行）の大きさを引き継ぐので、変換中の字がタイトルの字で出てしまう
             updateTypingAttributes(textView, at: range.location)
@@ -265,6 +373,10 @@ final class EditorController: NSObject, UITextViewDelegate {
     }
 
     func textViewDidChange(_ textView: UITextView) {
+        textDidChange(textView)
+    }
+
+    private func textDidChange(_ textView: UITextView) {
         store.setText(textView.text, for: store.selected)
         restyleIfNeeded(textView)
         updatePlaceholder(textView)
@@ -280,5 +392,16 @@ final class EditorController: NSObject, UITextViewDelegate {
         updateTypingAttributes(textView)
         updatePlaceholder(textView)
         onIdle?()
+    }
+
+    /// 選んだときに出るメニューに「マーカー」を足す
+    func textView(
+        _ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]
+    ) -> UIMenu? {
+        guard range.length > 0 else { return nil }
+        let highlight = UIAction(title: "マーカー", image: UIImage(systemName: "highlighter")) { [weak self] _ in
+            self?.toggleHighlight()
+        }
+        return UIMenu(children: [highlight] + suggestedActions)
     }
 }
