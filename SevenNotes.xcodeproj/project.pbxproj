@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		01F5B137CA88AF6B7A19C33A /* NoteColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF90C253B51A39ACE60B4C5F /* NoteColors.swift */; };
 		071E91CB266575082E268E70 /* WidgetMirror.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1602CAF831F76FF1E55EFE80 /* WidgetMirror.swift */; };
+		0E17F8C8AAA1121841455EA9 /* NoteFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 192E8AB6BE141AC4FC0D0257 /* NoteFormatTests.swift */; };
 		1A79A8F469645A3EC5797081 /* Ribbons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 157C78B9FD4D205102EB226B /* Ribbons.swift */; };
 		1CA2F015DFA425E7E4D86252 /* NoteText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44143EA2D297B03DF6090842 /* NoteText.swift */; };
 		2327A7431590B3A3AE2BC435 /* Purchases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD68ED4D277BEDD475558D7 /* Purchases.swift */; };
@@ -20,6 +21,7 @@
 		84FC12833E9413C1AA35DD45 /* NoteColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF90C253B51A39ACE60B4C5F /* NoteColors.swift */; };
 		856F1485CB3E08A68066116D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 940FA7157EBA1DD2C025DA8A /* Assets.xcassets */; };
 		8DC5A7665C7843F2AE6BBD5C /* PurchaseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 933AB0615E1080C5A348FD50 /* PurchaseSheet.swift */; };
+		9493A6E2234FDFD450641452 /* NoteFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B6CF56C740B3492952C08FA /* NoteFormat.swift */; };
 		A5B40940144CC7317C5A429C /* ShareImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56A1007BDBCE76BDB15269C0 /* ShareImage.swift */; };
 		AED3AA6608EEB4A58B221EA7 /* NoteTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA6E134A132D2441F6A60FF1 /* NoteTextView.swift */; };
 		C95BCCEF3FB7274350074BEE /* WidgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 116205AB221D710C078C7A46 /* WidgetTests.swift */; };
@@ -27,6 +29,7 @@
 		CC61E56B79437BFF75CF0134 /* EditorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B426A50210FAB30A148F052 /* EditorController.swift */; };
 		D7574F324CDF918BF3CDD17E /* SevenNotes.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 03E0836D4BC7A26F25150CD9 /* SevenNotes.storekit */; };
 		D8F1887DC9C5CD0900B09E6B /* WidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5476D6A79CA2152891EAD564 /* WidgetShared.swift */; };
+		DD0934F4402A43BA3F2813AD /* NoteFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B6CF56C740B3492952C08FA /* NoteFormat.swift */; };
 		E57E4AD47F32ECD9A9BB34B2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FF970920795F6BDB93252577 /* Assets.xcassets */; };
 		EDD813FA93A96C40FDA68FCB /* SevenNotesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9BB8736B6DA8384D725ABEA /* SevenNotesApp.swift */; };
 		EFCDDF474AC31339E66ED124 /* WidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5476D6A79CA2152891EAD564 /* WidgetShared.swift */; };
@@ -72,8 +75,10 @@
 		116205AB221D710C078C7A46 /* WidgetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetTests.swift; sourceTree = "<group>"; };
 		157C78B9FD4D205102EB226B /* Ribbons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ribbons.swift; sourceTree = "<group>"; };
 		1602CAF831F76FF1E55EFE80 /* WidgetMirror.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetMirror.swift; sourceTree = "<group>"; };
+		192E8AB6BE141AC4FC0D0257 /* NoteFormatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteFormatTests.swift; sourceTree = "<group>"; };
 		1DD68ED4D277BEDD475558D7 /* Purchases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Purchases.swift; sourceTree = "<group>"; };
 		32BB5215024E1E6C508F947F /* NoteWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteWidget.swift; sourceTree = "<group>"; };
+		3B6CF56C740B3492952C08FA /* NoteFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteFormat.swift; sourceTree = "<group>"; };
 		411F89FD1174AFE111B2A9FD /* SevenNotesWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SevenNotesWidget.entitlements; sourceTree = "<group>"; };
 		44143EA2D297B03DF6090842 /* NoteText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteText.swift; sourceTree = "<group>"; };
 		5476D6A79CA2152891EAD564 /* WidgetShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetShared.swift; sourceTree = "<group>"; };
@@ -161,6 +166,7 @@
 		88B6FB2F0D39F0A6175A1DCC /* SevenNotesTests */ = {
 			isa = PBXGroup;
 			children = (
+				192E8AB6BE141AC4FC0D0257 /* NoteFormatTests.swift */,
 				75F3CD11051A4C1A8D468F6D /* SevenNotesTests.swift */,
 				6FEC700F3018873AAFBFDE06 /* ShareImageTests.swift */,
 				116205AB221D710C078C7A46 /* WidgetTests.swift */,
@@ -171,6 +177,7 @@
 		896FF4844975F974FA903C9A /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				3B6CF56C740B3492952C08FA /* NoteFormat.swift */,
 				5476D6A79CA2152891EAD564 /* WidgetShared.swift */,
 			);
 			path = Shared;
@@ -316,6 +323,7 @@
 				CBCA82E44B2EDC53007DAAFC /* ContentView.swift in Sources */,
 				CC61E56B79437BFF75CF0134 /* EditorController.swift in Sources */,
 				01F5B137CA88AF6B7A19C33A /* NoteColors.swift in Sources */,
+				9493A6E2234FDFD450641452 /* NoteFormat.swift in Sources */,
 				8055EE49CF605E98DD29D9A9 /* NoteStore.swift in Sources */,
 				1CA2F015DFA425E7E4D86252 /* NoteText.swift in Sources */,
 				AED3AA6608EEB4A58B221EA7 /* NoteTextView.swift in Sources */,
@@ -334,6 +342,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0E17F8C8AAA1121841455EA9 /* NoteFormatTests.swift in Sources */,
 				FAAE711E4D65E8EB2724DBCE /* SevenNotesTests.swift in Sources */,
 				66F594C8434274326EC63411 /* ShareImageTests.swift in Sources */,
 				C95BCCEF3FB7274350074BEE /* WidgetTests.swift in Sources */,
@@ -345,6 +354,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				84FC12833E9413C1AA35DD45 /* NoteColors.swift in Sources */,
+				DD0934F4402A43BA3F2813AD /* NoteFormat.swift in Sources */,
 				F23B9396600339E2F43C13A7 /* NoteWidget.swift in Sources */,
 				EFCDDF474AC31339E66ED124 /* WidgetShared.swift in Sources */,
 			);

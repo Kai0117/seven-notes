@@ -32,7 +32,7 @@ enum ShareCard {
 
     /// 1行目だけ（前後の空白は除く）
     static func title(of text: String) -> String {
-        NoteText.split(text).title.trimmingCharacters(in: .whitespaces)
+        NoteFormat.plain(NoteText.split(text).title).trimmingCharacters(in: .whitespaces)
     }
 
     /// 画像を作る
