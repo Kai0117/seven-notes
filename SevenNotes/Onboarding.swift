@@ -174,7 +174,7 @@ struct Onboarding: View {
                                 onFinish(template)
                             } label: {
                                 SampleCard(
-                                    index: index, title: template.name, text: template.text,
+                                    index: index, title: template.name, text: template.body,
                                     note: template.answers, showsChevron: true)
                             }
                             .buttonStyle(.plain)
@@ -239,8 +239,8 @@ enum Copy {
 
     /// 問いの下に並べる、よくあるモヤモヤ
     static let worries = [
-        "なんか思ってたのと違う",
-        "上司のOKの理由がわからない",
+        "あれ、なんか思ってたのと違う",
+        "マネージャーのOKの理由が、\n明確にわからない",
         "AIと話したのに、考えが頭に残らない",
     ]
 
@@ -672,8 +672,8 @@ private struct PinnedWidget: View {
     let isActive: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pinned = false
-    /// ピン留めする枚（「マネージャーが企画書を見る基準」）
-    private let note = 1
+    /// ピン留めする枚（「採用ページで大事なこと」）
+    private let note = 0
 
     var body: some View {
         let sample = Copy.samples[note]
@@ -740,29 +740,32 @@ private struct PinnedWidget: View {
 /// 入れたあとは普通のメモと同じで、書きかえも消去もできる。
 nonisolated struct FirstNoteTemplate: Equatable, Identifiable {
     let id: String
-    /// 型の名前
+    /// 型の名前。1枚目のタイトル（1行目）になる
     let name: String
     /// どのモヤモヤに答えるか（札の右上に添える）
     let answers: String
-    /// 1枚目に入れる中身
-    let text: String
+    /// 札に見せる本文。タイトルの下にそのまま入る
+    let body: String
 
     /// 書きはじめるところの印
     static let blank = "〇〇"
 
-    /// 書く画面を開いたときに選んでおく範囲（タイトルの「〇〇」。UTF-16 で数える）
+    /// 1枚目に入れる中身。札に見えているとおり（タイトル＝型の名前、その下に本文）
+    var text: String { name + "\n" + body }
+
+    /// 書く画面を開いたときに選んでおく範囲（本文の最初の「〇〇」。UTF-16 で数える）
     var selection: NSRange { (text as NSString).range(of: Self.blank) }
 
     static let all = [
         FirstNoteTemplate(
             id: "conditions", name: "AIの出力の「良い」の条件", answers: "思ってたのと違う",
-            text: "〇〇で大事なこと\n1. \n2. \n3. \n・外したもの："),
+            body: "〇〇で大事なこと\n1. \n2. \n3. \n・外したもの："),
         FirstNoteTemplate(
             id: "yardstick", name: "相手のものさし", answers: "OKの理由",
-            text: "〇〇さんが見ている基準\n・\n・\n・"),
+            body: "〇〇さんが見ている基準\n・\n・\n・"),
         FirstNoteTemplate(
             id: "decision", name: "いまの結論", answers: "考えが残らない",
-            text: "〇〇をどうするか\n結論：\n理由：\n・次にやること："),
+            body: "〇〇をどうするか\n結論：\n理由：\n・次にやること："),
     ]
 }
 

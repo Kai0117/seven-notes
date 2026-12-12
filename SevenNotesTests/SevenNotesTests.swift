@@ -166,14 +166,21 @@ struct OnboardingTests {
         #expect(Copy.samples.count <= NoteStore.noteCount)
     }
 
-    @Test func 最初の1枚の型は3つのモヤモヤに1つずつ答え_タイトルに書きはじめる印がある() {
+    @Test func 最初の1枚の型は3つのモヤモヤに1つずつ答え_札に見えているとおりに入る() {
         #expect(FirstNoteTemplate.all.count == Copy.worries.count)
         #expect(Set(FirstNoteTemplate.all.map(\.id)).count == FirstNoteTemplate.all.count)
         for template in FirstNoteTemplate.all {
             let text = template.text as NSString
+            // タイトル（1行目）は札の見出し（型の名前）、その下は札の本文そのまま
+            #expect(text.substring(to: NoteFormat.titleEnd(in: text)) == template.name)
+            #expect(template.text == template.name + "\n" + template.body)
+            // 書きはじめる印は、本文の1行目にある
             #expect(template.selection.length == (FirstNoteTemplate.blank as NSString).length)
-            #expect(NSMaxRange(template.selection) <= NoteFormat.titleEnd(in: text), "\(template.name)")
+            #expect(template.selection.location > NoteFormat.titleEnd(in: text), "\(template.name)")
+            #expect(!template.body.prefix(while: { $0 != "\n" }).isEmpty)
+            #expect(template.body.prefix(while: { $0 != "\n" }).contains(FirstNoteTemplate.blank))
         }
+        #expect(FirstNoteTemplate.all[0].text.hasPrefix("AIの出力の「良い」の条件\n〇〇で大事なこと\n"))
     }
 
     @Test func 型を選ぶと1枚目に入り_書く画面は印を選んだ状態で開く() {
