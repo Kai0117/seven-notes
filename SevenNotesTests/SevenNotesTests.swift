@@ -279,7 +279,7 @@ struct NoteColorsTests {
         #expect(abs(b * 255 - (0xee * 0.9 + 0x3a * 0.1)) < 1)
     }
 
-    @Test func 暗いときはどの枚も黒い地に白い字() {
+    @Test func 暗いときはどの枚も黒い地に白い字で_紐も白() {
         let dark = UITraitCollection(userInterfaceStyle: .dark)
         func hex(_ color: UIColor) -> [Int] {
             var (r, g, b, a): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
@@ -290,6 +290,12 @@ struct NoteColorsTests {
             #expect(hex(NoteColors.screen(index)) == [0, 0, 0])
         }
         #expect(hex(UIColor(named: "Ink")!) == [255, 255, 255])
+        // 紐もどの枚も白。明るいときは、その枚の紐の色のまま
+        for index in 0..<NoteStore.noteCount {
+            #expect(hex(NoteColors.band(index)) == [255, 255, 255])
+            let light = UITraitCollection(userInterfaceStyle: .light)
+            #expect(NoteColors.band(index).resolvedColor(with: light) == NoteColors.ribbon(index).resolvedColor(with: light))
+        }
     }
 }
 

@@ -41,7 +41,7 @@ struct Ribbons: View {
             // 紐は細いが、押せる範囲は紐のまわりまで広くとる
             VStack(spacing: 3) {
                 RibbonShape()
-                    .fill(Color(NoteColors.ribbon(index)))
+                    .fill(Color(NoteColors.band(index)))
                     .opacity(isLocked ? 0.3 : opacity(isSelected: isSelected, isEmpty: text.isEmpty))
                     .frame(width: 11, height: isSelected ? 48 : 28)
                 if isLocked {

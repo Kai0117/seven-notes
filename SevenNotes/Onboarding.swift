@@ -414,7 +414,7 @@ struct GuideRibbons: View {
                 let locked = kind == .locked && index >= Purchases.freeCount
                 VStack(spacing: 3) {
                     RibbonShape()
-                        .fill(Color(NoteColors.ribbon(index)))
+                        .fill(Color(NoteColors.band(index)))
                         .opacity(opacity(index, locked: locked))
                         .frame(width: 11, height: height(index))
                     if locked {
@@ -658,7 +658,7 @@ private struct SampleCard: View {
         }
         .overlay(alignment: .topLeading) {
             RibbonShape()
-                .fill(Color(NoteColors.ribbon(index)))
+                .fill(Color(NoteColors.band(index)))
                 .frame(width: 8, height: 24)
                 .padding(.leading, 12)
         }
@@ -694,7 +694,7 @@ private struct PinnedWidget: View {
                     .shadow(color: .black.opacity(0.12), radius: 10, y: 4))
             .overlay(alignment: .topLeading) {
                 RibbonShape()
-                    .fill(Color(NoteColors.ribbon(note)))
+                    .fill(Color(NoteColors.band(note)))
                     .frame(width: 9, height: 26)
                     .padding(.leading, 22)
             }

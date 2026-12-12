@@ -23,6 +23,15 @@ enum NoteColors {
         }
     }
 
+    /// 紐として描く色。明るいときはその枚の紐の色、暗いときはどの枚も白（黒い地に白い字に合わせる）。
+    /// カーソルは、暗いときもその枚の色のまま（`ribbon`）
+    static func band(_ index: Int) -> UIColor {
+        let tint = ribbon(index)
+        return UIColor { traits in
+            traits.userInterfaceStyle == .dark ? .white : tint.resolvedColor(with: traits)
+        }
+    }
+
     /// 書く面の色。明るいときは、紙に開いている枚の紐の色を1割だけ混ぜる（Web 版の color-mix と同じ）。
     /// 暗いときは、どの枚も色を混ぜない黒（字は白）。枚の色は、紐とカーソルにだけ残す。
     static func screen(_ index: Int) -> UIColor {
