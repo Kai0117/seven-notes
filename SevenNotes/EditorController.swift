@@ -206,6 +206,17 @@ final class EditorController: NSObject, UITextViewDelegate {
         show(index)
     }
 
+    /// 初回ガイドで選んだ型を1枚目に入れ、書きはじめるところ（タイトルの「〇〇」）を選んでおく。
+    /// 書く画面を作る前に呼ぶ（作ったときに、そこへカーソルが立つ）。
+    func begin(with template: FirstNoteTemplate) {
+        let index = 0
+        store.selected = index
+        store.setText(template.text, for: index)
+        store.save(index)
+        selections[index] = template.selection
+        if textView != nil { show(index) }
+    }
+
     /// 全文を返す（開いているメモなら、変換中の文字も確定させてから）。
     func fullText(of index: Int) -> String {
         if index == store.selected { commitComposition() }

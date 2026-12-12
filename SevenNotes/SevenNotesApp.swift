@@ -48,7 +48,11 @@ struct SevenNotesApp: App {
                 ContentView(store: store, controller: controller, sync: sync, purchases: purchases)
             } else {
                 // 書く画面はガイドを終えてから作る（そこで初めてカーソルが立ち、キーボードが出る）
-                Onboarding { hasSeenGuide = true }
+                // 型を選んでいれば、1枚目に入れてから書く画面に替える
+                Onboarding { template in
+                    if let template { controller.begin(with: template) }
+                    hasSeenGuide = true
+                }
             }
         }
     }

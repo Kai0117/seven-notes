@@ -1,11 +1,12 @@
 import SwiftUI
 import UIKit
 
-/// 初めて開いたときだけ出す、問い1つと短いガイド（5枚）。
+/// 初めて開いたときだけ出す、問い1つと短いガイド（5枚）と、最初の1枚の型選び。
 ///
 /// - 問いは投げかけるだけで、答えは求めない（はい・いいえのボタンは置かない）。「次へ」でガイドへ進む。
 /// - ガイドは「AIの答えがあふれる → ものさしは7枚だけ → 大事なメモはピン留め → しおり紐 → はじめは3枚から」。
-/// - 終わるのは最後の枚の「書きはじめる」だけ。終えたかどうかだけを端末に覚える（`seenKey`）。
+/// - 最後に「最初の1枚」の型を選ぶ（または白紙ではじめる）と終わる。終えたかどうかだけを端末に覚える（`seenKey`）。
+///   選んだ型は、書く画面を作る前に1枚目に入れる（`EditorController.begin(with:)`）。
 /// - 書く画面（本文の欄）とは別の画面なので、日本語の変換まわりには関わらない。
 ///   終えると書く画面に替わり、そこで初めてカーソルが立つ。
 struct Onboarding: View {
@@ -34,25 +35,31 @@ struct Onboarding: View {
         !hasSeen && texts.allSatisfy(\.isEmpty)
     }
 
-    let onFinish: () -> Void
+    /// 終えたときに呼ぶ。選んだ型を渡す（白紙ではじめるときは nil）
+    let onFinish: (FirstNoteTemplate?) -> Void
 
-    /// 問いを読み終えて、ガイドに進んだか
-    @State private var showsGuide = false
+    /// いまの段：問い → ガイド → 最初の1枚
+    private enum Step { case question, guide, firstNote }
+    @State private var step = Step.question
     @State private var page = 0
 
     var body: some View {
         ZStack {
-            if showsGuide {
+            switch step {
+            case .question:
+                question
+                    .transition(.opacity)
+            case .guide:
                 guide
                     .transition(.opacity)
-            } else {
-                question
+            case .firstNote:
+                firstNote
                     .transition(.opacity)
             }
         }
         .foregroundStyle(Color("Ink"))
         .background(Color("Paper").ignoresSafeArea())
-        .animation(.easeOut(duration: 0.3), value: showsGuide)
+        .animation(.easeOut(duration: 0.3), value: step)
     }
 
     // MARK: 問い
@@ -75,7 +82,7 @@ struct Onboarding: View {
             // ガイドの「次へ」と同じ場所・同じ見た目にして、押す場所が動かないようにする
             HStack {
                 Spacer()
-                nextButton("次へ") { showsGuide = true }
+                nextButton("次へ") { step = .guide }
             }
         }
         .padding(.horizontal, 28)
@@ -134,17 +141,75 @@ struct Onboarding: View {
                 .accessibilityElement()
                 .accessibilityLabel("\(page + 1) / \(Self.pageCount)")
                 Spacer()
-                nextButton(page < Self.pageCount - 1 ? "次へ" : "書きはじめる") {
+                nextButton("次へ") {
                     if page < Self.pageCount - 1 {
                         withAnimation { page += 1 }
                     } else {
-                        onFinish()
+                        step = .firstNote
                     }
                 }
             }
             .padding(.horizontal, 28)
             .padding(.bottom, 20)
         }
+    }
+
+    // MARK: 最初の1枚
+
+    /// 型を選ぶと1枚目に入り、書く画面が開く。白紙ではじめることもできる
+    private var firstNote: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Copy.firstNoteTitle)
+                        .font(Font(EditorController.titleFont))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.bottom, 14)
+                    Text(Copy.firstNoteBody)
+                        .font(.body)
+                        .lineSpacing(7)
+                        .foregroundStyle(Color("Ink").opacity(0.75))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 24)
+                    VStack(spacing: 12) {
+                        ForEach(Array(FirstNoteTemplate.all.enumerated()), id: \.element.id) { index, template in
+                            Button {
+                                onFinish(template)
+                            } label: {
+                                SampleCard(
+                                    index: index, title: template.name, text: template.text,
+                                    note: template.answers, showsChevron: true)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("\(template.name)の型で書きはじめる")
+                            .accessibilityHint(template.answers)
+                            .accessibilityIdentifier("template-\(template.id)")
+                        }
+                    }
+                }
+                .padding(.top, 40)
+                .padding(.bottom, 20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollIndicators(.hidden)
+            HStack {
+                Button {
+                    onFinish(nil)
+                } label: {
+                    Text(Copy.blankButton)
+                        .font(.body)
+                        .foregroundStyle(Color("Ink").opacity(NoteColors.secondaryOpacity))
+                        .underline()
+                        .frame(minHeight: 50)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("blank")
+                Spacer()
+            }
+        }
+        .padding(.horizontal, 28)
+        .padding(.bottom, 20)
     }
 
     private func nextButton(_ title: String, action: @escaping () -> Void) -> some View {
@@ -210,6 +275,11 @@ enum Copy {
         ("部長が企画書を見る基準", "・1行目に結論\n・数字に出どころ\n・来週なにをするか", "OKの理由 →"),
         ("副業を始めるかどうか", "一見、収入の話だが、実際には夜を手放す話。\n結論：3か月は残業を減らすのが先。", "考えが残らない →"),
     ]
+
+    /// 最初の1枚を選ぶ画面
+    static let firstNoteTitle = "最初の1枚を、書いてみる。"
+    static let firstNoteBody = "型を選ぶと、1枚目に入ります。「〇〇」から書きはじめて、あとは自由に書きかえられます。"
+    static let blankButton = "白紙ではじめる"
 
     /// あふれる吹き出しのラベル
     static let floodLabels = ["AIの答え", "案その3", "別の視点では", "まとめると", "ほかにも", "補足", "案その7", "結論として", "一方で", "さらに"]
@@ -516,20 +586,40 @@ private struct SampleNotes: View {
 
 /// 3枚のメモの1枚。色は、その枚の紐の色
 private struct SampleCard: View {
+    /// 何枚目の色で塗るか
     let index: Int
+    let title: String
+    let text: String
+    /// 右上に小さく添える、どのモヤモヤに答えるか
+    let note: String
+    /// 押せる札として、右に「>」を出す
+    var showsChevron = false
+
+    init(index: Int, title: String, text: String, note: String, showsChevron: Bool = false) {
+        self.index = index
+        self.title = title
+        self.text = text
+        self.note = note
+        self.showsChevron = showsChevron
+    }
+
+    /// 「ものさしは、7枚だけ」の絵に出す見本
+    init(index: Int) {
+        let sample = Copy.samples[index]
+        self.init(index: index, title: sample.title, text: sample.body, note: sample.answers)
+    }
 
     var body: some View {
-        let sample = Copy.samples[index]
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text(sample.title)
+                Text(title)
                     .font(.system(size: 15, weight: .bold))
                 Spacer(minLength: 8)
-                Text(sample.answers)
+                Text(note)
                     .font(.system(size: 10))
                     .foregroundStyle(Color("Ink").opacity(0.5))
             }
-            Text(sample.body)
+            Text(text)
                 .font(.system(size: 12.5))
                 .lineSpacing(3)
                 .foregroundStyle(Color("Ink").opacity(0.72))
@@ -537,11 +627,19 @@ private struct SampleCard: View {
         }
         .padding(.vertical, 14)
         .padding(.leading, 30)
-        .padding(.trailing, 14)
+        .padding(.trailing, showsChevron ? 36 : 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(Color(NoteColors.screen(index))))
+        .overlay(alignment: .trailing) {
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color("Ink").opacity(0.35))
+                    .padding(.trailing, 14)
+            }
+        }
         .overlay(alignment: .topLeading) {
             RibbonShape()
                 .fill(Color(NoteColors.ribbon(index)))
@@ -618,4 +716,36 @@ private struct PinnedWidget: View {
         .onAppear { pinned = isActive || reduceMotion }
         .onChange(of: isActive) { _, active in pinned = active || reduceMotion }
     }
+}
+
+/// 初回ガイドの最後に選ぶ、最初の1枚の型。問いの3つのモヤモヤに1つずつ答える。
+///
+/// 選ぶと1枚目にそのまま入り、タイトルの「〇〇」を選んだ状態で書く画面が開く（打てば置きかわる）。
+/// 入れたあとは普通のメモと同じで、書きかえも消去もできる。
+nonisolated struct FirstNoteTemplate: Equatable, Identifiable {
+    let id: String
+    /// 型の名前
+    let name: String
+    /// どのモヤモヤに答えるか（札の右上に添える）
+    let answers: String
+    /// 1枚目に入れる中身
+    let text: String
+
+    /// 書きはじめるところの印
+    static let blank = "〇〇"
+
+    /// 書く画面を開いたときに選んでおく範囲（タイトルの「〇〇」。UTF-16 で数える）
+    var selection: NSRange { (text as NSString).range(of: Self.blank) }
+
+    static let all = [
+        FirstNoteTemplate(
+            id: "conditions", name: "「良い」の条件", answers: "思ってたのと違う",
+            text: "〇〇で大事なこと\n1. \n2. \n3. \n・外したもの："),
+        FirstNoteTemplate(
+            id: "yardstick", name: "相手のものさし", answers: "OKの理由",
+            text: "〇〇さんが見ている基準\n・\n・\n・"),
+        FirstNoteTemplate(
+            id: "decision", name: "いまの結論", answers: "考えが残らない",
+            text: "〇〇をどうするか\n結論：\n理由：\n・次にやること："),
+    ]
 }
