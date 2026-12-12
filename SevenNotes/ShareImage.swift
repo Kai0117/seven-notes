@@ -32,7 +32,7 @@ enum ShareCard {
 
     /// 1行目だけ（前後の空白は除く）
     static func title(of text: String) -> String {
-        NoteFormat.plain(NoteText.split(text).title).trimmingCharacters(in: .whitespaces)
+        NoteText.split(text).title.trimmingCharacters(in: .whitespaces)
     }
 
     /// 画像を作る
@@ -55,7 +55,7 @@ struct ShareCardView: View {
                 ForEach(entries, id: \.index) { entry in
                     HStack(alignment: .top, spacing: 16) {
                         RibbonShape(notch: 4)
-                            .fill(Color(NoteColors.ribbon(entry.index)))
+                            .fill(Color(NoteColors.band(entry.index)))
                             .frame(width: 8, height: 26)
                         Text(entry.title)
                             .font(.custom("HiraginoSans-W6", size: 17))
@@ -160,7 +160,7 @@ struct ShareImageSheet: View {
         } label: {
             HStack(spacing: 12) {
                 RibbonShape(notch: 3)
-                    .fill(Color(NoteColors.ribbon(index)))
+                    .fill(Color(NoteColors.band(index)))
                     .frame(width: 6, height: 18)
                 Text(ShareCard.title(of: texts[index]))
                     .lineLimit(1)

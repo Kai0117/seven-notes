@@ -62,8 +62,7 @@ nonisolated struct NotePreviewText: Equatable {
     var isEmpty: Bool { title.isEmpty && body.isEmpty }
 
     init(text: String, bodyLimit: Int = 200) {
-        // マーカーの「==」は出さない
-        let lines = NoteFormat.plain(text).split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
+        let lines = text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
         title = lines.first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? ""
         let rest = lines.count > 1 ? String(lines[1]) : ""
         // 空行は詰めて、小さな枠でも中身が見えるようにする

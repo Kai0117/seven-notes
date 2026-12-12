@@ -140,6 +140,7 @@ struct PurchaseFlowTests {
 
 // MARK: - 初めて開いたときの問いとガイド
 
+@MainActor
 struct OnboardingTests {
     @Test func 初めてで白紙なら出し見たあとや書いてあれば出さない() {
         let empty = Array(repeating: "", count: 7)
@@ -150,10 +151,69 @@ struct OnboardingTests {
         #expect(!Onboarding.shouldShow(hasSeen: false, texts: written))
     }
 
-    @Test func ガイドは3枚で見出しと文がそろっている() {
+    @Test func ガイドの枚数と見出しと文がそろっている() {
+        #expect(Onboarding.pageCount == 6)
         #expect(Copy.titles.count == Onboarding.pageCount)
         #expect(Copy.bodies.count == Onboarding.pageCount)
         #expect(!Copy.lead.isEmpty)
+        #expect(Copy.leadPage < Onboarding.pageCount)
+    }
+
+    @Test func 問いの3つのモヤモヤに見本のメモが1枚ずつ答える() {
+        #expect(Copy.worries.count == 3)
+        #expect(Copy.samples.count == Copy.worries.count)
+        // 見本のメモは紐の色（7色）で塗るので、7枚を超えない
+        #expect(Copy.samples.count <= NoteStore.noteCount)
+    }
+
+    @Test func 最初の1枚の型は3つのモヤモヤに1つずつ答え_タイトルに書きはじめる印がある() {
+        #expect(FirstNoteTemplate.all.count == Copy.worries.count)
+        #expect(Set(FirstNoteTemplate.all.map(\.id)).count == FirstNoteTemplate.all.count)
+        for template in FirstNoteTemplate.all {
+            let text = template.text as NSString
+            #expect(template.selection.length == (FirstNoteTemplate.blank as NSString).length)
+            #expect(NSMaxRange(template.selection) <= NoteFormat.titleEnd(in: text), "\(template.name)")
+        }
+    }
+
+    @Test func 型を選ぶと1枚目に入り_書く画面は印を選んだ状態で開く() {
+        let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let store = NoteStore(directory: dir, defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        store.selected = 2
+        let controller = EditorController(store: store)
+        let template = FirstNoteTemplate.all[1]
+        controller.begin(with: template)
+        #expect(store.selected == 0)
+        #expect(store.texts[0] == template.text)
+        // 保存もすんでいる（すぐ閉じても残る）
+        let saved = try? String(contentsOf: NoteStore.fileURL(for: 0, in: dir), encoding: .utf8)
+        #expect(saved == template.text)
+
+        let textView = NoteEditorView()
+        controller.attach(textView)
+        #expect(textView.text == template.text)
+        #expect(textView.selectedRange == template.selection)
+    }
+}
+
+// MARK: - 画面の明るさ
+
+struct AppearanceSettingTests {
+    @Test func 選んでいなければiPhoneに合わせ_ライトとダークはその色で固定する() {
+        #expect(AppearanceSetting(rawValue: UserDefaults(suiteName: UUID().uuidString)!.string(forKey: AppearanceSetting.key) ?? "") == nil)
+        #expect(AppearanceSetting.system.style == .unspecified)
+        #expect(AppearanceSetting.light.style == .light)
+        #expect(AppearanceSetting.dark.style == .dark)
+        #expect(AppearanceSetting.allCases.map(\.title) == ["iPhone に合わせる", "ライト", "ダーク"])
+    }
+
+    @MainActor @Test func 選んだものを覚える() {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        #expect(AppearanceSetting.current(in: defaults) == .system)
+        AppearanceSetting.dark.choose(in: defaults)
+        #expect(AppearanceSetting.current(in: defaults) == .dark)
+        AppearanceSetting.system.choose(in: defaults)
+        #expect(AppearanceSetting.current(in: defaults) == .system)
     }
 }
 
@@ -190,7 +250,9 @@ struct NoteColorsTests {
         for style in [UIUserInterfaceStyle.light, .dark] {
             let traits = UITraitCollection(userInterfaceStyle: style)
             let paper = UIColor(named: "Paper")!.resolvedColor(with: traits)
-            let backgrounds = [paper] + (0..<NoteStore.noteCount).map { NoteColors.screen($0).resolvedColor(with: traits) }
+            let backgrounds = [paper] + (0..<NoteStore.noteCount).flatMap {
+                [NoteColors.screen($0).resolvedColor(with: traits), NoteColors.card($0).resolvedColor(with: traits)]
+            }
             for background in backgrounds {
                 #expect(Self.contrast(Self.ink(NoteColors.secondaryOpacity, over: background, traits), background) >= 4.5)
                 #expect(Self.contrast(Self.ink(NoteColors.glyphOpacity, over: background, traits), background) >= 3)
@@ -215,6 +277,25 @@ struct NoteColorsTests {
         #expect(abs(r * 255 - (0xf5 * 0.9 + 0xd2 * 0.1)) < 1)
         #expect(abs(g * 255 - (0xf3 * 0.9 + 0x55 * 0.1)) < 1)
         #expect(abs(b * 255 - (0xee * 0.9 + 0x3a * 0.1)) < 1)
+    }
+
+    @Test func 暗いときはどの枚も黒い地に白い字で_紐も白() {
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        func hex(_ color: UIColor) -> [Int] {
+            var (r, g, b, a): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            color.resolvedColor(with: dark).getRed(&r, green: &g, blue: &b, alpha: &a)
+            return [r, g, b].map { Int(($0 * 255).rounded()) }
+        }
+        for index in 0..<NoteStore.noteCount {
+            #expect(hex(NoteColors.screen(index)) == [0, 0, 0])
+        }
+        #expect(hex(UIColor(named: "Ink")!) == [255, 255, 255])
+        // 紐もどの枚も白。明るいときは、その枚の紐の色のまま
+        for index in 0..<NoteStore.noteCount {
+            #expect(hex(NoteColors.band(index)) == [255, 255, 255])
+            let light = UITraitCollection(userInterfaceStyle: .light)
+            #expect(NoteColors.band(index).resolvedColor(with: light) == NoteColors.ribbon(index).resolvedColor(with: light))
+        }
     }
 }
 

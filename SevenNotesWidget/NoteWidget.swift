@@ -154,7 +154,7 @@ struct NoteWidgetView: View {
         .overlay(alignment: .topLeading) {
             // その枚の色のしおり紐を1本、上の縁から垂らす
             RibbonMark()
-                .fill(Color(NoteColors.ribbon(entry.index)))
+                .fill(Color(NoteColors.band(entry.index)))
                 .frame(width: Self.ribbonWidth, height: family == .systemSmall ? 26 : 30)
                 .padding(.leading, Self.margin)
         }

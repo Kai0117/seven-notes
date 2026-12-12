@@ -18,9 +18,21 @@ final class EditorController: NSObject, UITextViewDelegate {
     private lazy var bulletButton = makeButton(symbol: "list.bullet", label: "箇条書き") { [weak self] in
         self?.toggleBullet()
     }
-    private lazy var highlightButton = makeButton(symbol: "highlighter", label: "マーカー") { [weak self] in
-        self?.toggleHighlight()
-    }
+    /// キーボードの上の「画面の明るさ」（押すと、iPhone に合わせる・ライト・ダークを選ぶメニューが出る）
+    private lazy var appearanceButton: UIBarButtonItem = {
+        let menu = UIMenu(title: "画面の明るさ", children: [
+            // 開くたびに作り直して、いま選んでいるものに印を付ける
+            UIDeferredMenuElement.uncached { completion in
+                let current = AppearanceSetting.current()
+                completion(AppearanceSetting.allCases.map { setting in
+                    UIAction(title: setting.title, state: setting == current ? .on : .off) { _ in setting.choose() }
+                })
+            }
+        ])
+        let item = UIBarButtonItem(image: UIImage(systemName: "circle.lefthalf.filled"), menu: menu)
+        item.accessibilityLabel = "画面の明るさ"
+        return item
+    }()
     /// メモごとのカーソル位置（アプリを開いている間だけ覚える）
     private var selections: [Int: NSRange] = [:]
     /// 変換が終わったときに呼ぶ（iCloud から届いて待たせていた中身を入れるため）
@@ -76,7 +88,7 @@ final class EditorController: NSObject, UITextViewDelegate {
         ]
     }
 
-    /// 中身に、タイトルと本文の字の大きさ、箇条書きの字下げ、マーカーを付ける
+    /// 中身に、タイトルと本文の字の大きさ、箇条書きの字下げを付ける
     static func styled(_ text: String, index: Int = 0) -> NSAttributedString {
         let result = NSMutableAttributedString(string: text)
         applyStyle(to: result, index: index)
@@ -105,18 +117,7 @@ final class EditorController: NSObject, UITextViewDelegate {
             }
             location = NSMaxRange(line) + 1
         }
-
-        // マーカー：中身にその枚の紐の色を敷き、「==」は薄くする
-        for highlight in NoteFormat.highlights(in: text) {
-            storage.addAttribute(.backgroundColor, value: NoteColors.highlight(index), range: highlight.content)
-            for mark in [highlight.open, highlight.close] {
-                storage.addAttribute(.foregroundColor, value: markColor, range: mark)
-            }
-        }
     }
-
-    /// マーカーの「==」の色（字として残すが、目立たせない）
-    static let markColor = (UIColor(named: "Ink") ?? .label).withAlphaComponent(0.3)
 
     // MARK: つなぐ
 
@@ -128,12 +129,12 @@ final class EditorController: NSObject, UITextViewDelegate {
         show(store.selected)
     }
 
-    // MARK: 箇条書きとマーカー
+    // MARK: キーボードの上の帯
 
-    /// キーボードの上の帯。箇条書きとマーカーの2つだけ
+    /// キーボードの上の帯。箇条書きと、画面の明るさの2つだけ
     private func makeAccessory() -> UIView {
         let bar = UIToolbar(frame: CGRect(x: 0, y: 0, width: 320, height: 44))
-        bar.items = [bulletButton, .fixedSpace(8), highlightButton, .flexibleSpace()]
+        bar.items = [bulletButton, .fixedSpace(8), appearanceButton, .flexibleSpace()]
         bar.tintColor = UIColor(named: "Ink") ?? .label
         // 帯は透明にして、書く面の色を透かす（ボタンだけが浮かぶように）
         let appearance = UIToolbarAppearance()
@@ -158,13 +159,6 @@ final class EditorController: NSObject, UITextViewDelegate {
         guard let change = NoteFormat.toggleBullet(in: textView.text as NSString, selection: textView.selectedRange)
         else { return }
         apply(change, to: textView)
-    }
-
-    /// 選んだところにマーカーを引く、または外す
-    func toggleHighlight() {
-        guard let textView else { return }
-        commitComposition()
-        apply(NoteFormat.toggleHighlight(in: textView.text as NSString, selection: textView.selectedRange), to: textView)
     }
 
     /// 書き換えを、取り消しできる形で当てる
@@ -204,6 +198,17 @@ final class EditorController: NSObject, UITextViewDelegate {
         store.save(store.selected)
         store.selected = index
         show(index)
+    }
+
+    /// 初回ガイドで選んだ型を1枚目に入れ、書きはじめるところ（タイトルの「〇〇」）を選んでおく。
+    /// 書く画面を作る前に呼ぶ（作ったときに、そこへカーソルが立つ）。
+    func begin(with template: FirstNoteTemplate) {
+        let index = 0
+        store.selected = index
+        store.setText(template.text, for: index)
+        store.save(index)
+        selections[index] = template.selection
+        if textView != nil { show(index) }
     }
 
     /// 全文を返す（開いているメモなら、変換中の文字も確定させてから）。
@@ -254,7 +259,7 @@ final class EditorController: NSObject, UITextViewDelegate {
         let text = store.texts[index]
         textView.attributedText = Self.styled(text, index: index)
         styledText = text
-        textView.tintColor = NoteColors.ribbon(index)  // カーソルはその枚の紐の色
+        textView.tintColor = NoteColors.band(index)  // カーソルはその枚の紐の色（暗いときは白）
         // 別のメモでの編集を「取り消し」で持ち込まないように
         textView.undoManager?.removeAllActions()
 
@@ -276,7 +281,7 @@ final class EditorController: NSObject, UITextViewDelegate {
         var range = textView.selectedRange
         textView.attributedText = Self.styled(text, index: index)
         styledText = text
-        textView.tintColor = NoteColors.ribbon(index)  // カーソルはその枚の紐の色
+        textView.tintColor = NoteColors.band(index)  // カーソルはその枚の紐の色（暗いときは白）
         textView.undoManager?.removeAllActions()
         let length = (text as NSString).length
         if NSMaxRange(range) > length { range = NSRange(location: length, length: 0) }
@@ -291,18 +296,11 @@ final class EditorController: NSObject, UITextViewDelegate {
         let end = NoteText.titleEnd(in: text)
         let caret = location ?? textView.selectedRange.location
         let inTitle = caret <= end
-        var typing = inTitle ? Self.titleAttributes : Self.attributes
-        // マーカーの中で打つ字にも、色を敷いておく（打ったあとに付け直すまでのあいだ）
-        if NoteFormat.highlights(in: text).contains(where: {
-            caret > $0.content.location && caret <= NSMaxRange($0.content)
-        }) {
-            typing[.backgroundColor] = NoteColors.highlight(store.selected)
-        }
-        textView.typingAttributes = typing
+        textView.typingAttributes = inTitle ? Self.titleAttributes : Self.attributes
         bulletButton.isEnabled = NSMaxRange(textView.selectedRange) > end
     }
 
-    /// 中身が変わったら、書式を付け直す（タイトルと本文の境目・箇条書き・マーカー）。変換中は触らない。
+    /// 中身が変わったら、書式を付け直す（タイトルと本文の境目・箇条書き）。変換中は触らない。
     private func restyleIfNeeded(_ textView: UITextView) {
         guard textView.markedTextRange == nil, textView.text != styledText else { return }
         let storage = textView.textStorage
@@ -392,16 +390,5 @@ final class EditorController: NSObject, UITextViewDelegate {
         updateTypingAttributes(textView)
         updatePlaceholder(textView)
         onIdle?()
-    }
-
-    /// 選んだときに出るメニューに「マーカー」を足す
-    func textView(
-        _ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]
-    ) -> UIMenu? {
-        guard range.length > 0 else { return nil }
-        let highlight = UIAction(title: "マーカー", image: UIImage(systemName: "highlighter")) { [weak self] _ in
-            self?.toggleHighlight()
-        }
-        return UIMenu(children: [highlight] + suggestedActions)
     }
 }

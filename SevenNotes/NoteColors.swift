@@ -23,20 +23,34 @@ enum NoteColors {
         }
     }
 
-    /// マーカーの色：その枚の紐の色を、字が読める薄さで敷く
-    static func highlight(_ index: Int) -> UIColor {
+    /// 紐とカーソルの色。明るいときはその枚の紐の色、暗いときはどの枚も白（黒い地に白い字に合わせる）
+    static func band(_ index: Int) -> UIColor {
         let tint = ribbon(index)
         return UIColor { traits in
-            tint.resolvedColor(with: traits).withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.35 : 0.3)
+            traits.userInterfaceStyle == .dark ? .white : tint.resolvedColor(with: traits)
         }
     }
 
-    /// 書く面の色：紙に、開いている枚の紐の色を1割だけ混ぜる（Web 版の color-mix と同じ）
+    /// 書く面の色。明るいときは、紙に開いている枚の紐の色を1割だけ混ぜる（Web 版の color-mix と同じ）。
+    /// 暗いときは、どの枚も色を混ぜない黒（字は白）。枚の色は、紐とカーソルにだけ残す。
     static func screen(_ index: Int) -> UIColor {
+        let paper = UIColor(named: "Paper") ?? .systemBackground
+        let tinted = card(index)
+        return UIColor { traits in
+            traits.userInterfaceStyle == .dark ? paper.resolvedColor(with: traits) : tinted.resolvedColor(with: traits)
+        }
+    }
+
+    /// 札の色：紙に、その枚の紐の色を1割だけ混ぜる（明暗どちらでも）。
+    /// 初回ガイドの見本のメモや型の札など、黒い紙の上でも枚の色で見分けたいところに使う
+    static func card(_ index: Int) -> UIColor {
         let paper = UIColor(named: "Paper") ?? .systemBackground
         let tint = ribbon(index)
         return UIColor { traits in
-            mix(tint.resolvedColor(with: traits), into: paper.resolvedColor(with: traits), amount: 0.1)
+            let base = paper.resolvedColor(with: traits)
+            // 真っ黒の紙に1割では沈みすぎるので、暗いときは少し明るい灰に混ぜる
+            let ground = traits.userInterfaceStyle == .dark ? UIColor(white: 0.11, alpha: 1) : base
+            return mix(tint.resolvedColor(with: traits), into: ground, amount: traits.userInterfaceStyle == .dark ? 0.14 : 0.1)
         }
     }
 

@@ -21,7 +21,7 @@ struct PurchaseSheet: View {
             HStack(spacing: 16) {
                 ForEach(0..<NoteStore.noteCount, id: \.self) { index in
                     RibbonShape()
-                        .fill(Color(NoteColors.ribbon(index)))
+                        .fill(Color(NoteColors.band(index)))
                         .frame(width: 11, height: 36)
                 }
             }

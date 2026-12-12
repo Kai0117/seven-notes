@@ -42,7 +42,7 @@ struct ContentView: View {
             }
             // 時計や電池の並ぶ一番上の帯まで、開いている枚の色で染める。
             // （Web 版は Safari がこの帯を塗り直さないので紙の色のままだが、アプリではその制約がない）
-            // キーボードの後ろ（箇条書きとマーカーのボタンが浮かぶところ）まで染める
+            // キーボードの後ろ（箇条書きのボタンが浮かぶところ）まで染める
             .background { Color(NoteColors.screen(store.selected)).ignoresSafeArea() }
             .animation(.easeOut(duration: 0.2), value: notice)
             .sensoryFeedback(.selection, trigger: store.selected)
@@ -73,8 +73,19 @@ struct ContentView: View {
             }
             .task(id: notice) {
                 guard let notice else { return }
-                try? await Task.sleep(for: notice.undo == nil ? .seconds(1.5) : .seconds(5))
+                try? await Task.sleep(for: notice.undo == nil ? .seconds(notice.seconds) : .seconds(5))
                 if self.notice == notice { self.notice = nil }
+            }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                // しばらく開いていなかったら「おかえりなさい」
+                switch phase {
+                case .active:
+                    if Welcome.check() { notice = Notice(message: Welcome.message, undo: nil, seconds: 3) }
+                case .background:
+                    Welcome.touch()
+                default:
+                    break
+                }
             }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
@@ -126,6 +137,8 @@ struct Notice: Equatable {
     let id = UUID()
     let message: String
     let undo: Undo?
+    /// 出しておく秒数（元に戻すがないとき）
+    var seconds: Double = 1.5
 }
 
 /// 画面下に数秒だけ出る、短いお知らせ。
@@ -147,5 +160,34 @@ private struct NoticeView: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 10)
         .background(Capsule().fill(Color("Ink")))
+    }
+}
+
+/// しばらく開いていなかった人に「おかえりなさい」を出すかどうか。
+///
+/// 最後に開いた日から、暦で2日以上たっていたら出す（例：月曜に開いて、次が水曜）。
+/// 開いた日は端末の中にだけ置く。初めて開いたとき（記録がないとき）は出さない。
+enum Welcome {
+    static let key = "lastActiveAt"
+    static let message = "おかえりなさい。7枚は、そのままです"
+
+    static func isReturning(last: Date?, now: Date, calendar: Calendar = .current) -> Bool {
+        guard let last else { return false }
+        let days = calendar.dateComponents(
+            [.day], from: calendar.startOfDay(for: last), to: calendar.startOfDay(for: now)
+        ).day ?? 0
+        return days >= 2
+    }
+
+    /// 開いたときに呼ぶ。出すべきなら true を返し、今を最後に開いた日として覚える。
+    static func check(defaults: UserDefaults = .standard, now: Date = .now) -> Bool {
+        let last = defaults.object(forKey: key) as? Date
+        defaults.set(now, forKey: key)
+        return isReturning(last: last, now: now)
+    }
+
+    /// アプリを離れるときに呼ぶ（開いたまま日をまたいでも、最後に使った日を覚える）
+    static func touch(defaults: UserDefaults = .standard, now: Date = .now) {
+        defaults.set(now, forKey: key)
     }
 }

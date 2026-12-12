@@ -20,6 +20,25 @@ final class CloudSync {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
     }
 
+    #if DEBUG
+        /// 開発中の確認用：iCloud のゾーン「Notes」を丸ごと消して、アプリを閉じる（起動引数 -eraseCloudNotes）。
+        /// 開発版は CloudKit の開発用の置き場につながるので、App Store 版の iCloud には触らない
+        static func eraseAndQuit() {
+            Task.detached {
+                do {
+                    try await CKContainer.default().privateCloudDatabase.deleteRecordZone(withID: zoneID)
+                    print("eraseCloudNotes: deleted zone Notes")
+                } catch let error as CKError where error.code == .zoneNotFound {
+                    print("eraseCloudNotes: zone Notes was already gone")
+                } catch {
+                    print("eraseCloudNotes: failed: \(error)")
+                    return
+                }
+                exit(0)
+            }
+        }
+    #endif
+
     static var defaultLedgerURL: URL {
         URL.applicationSupportDirectory.appending(path: "iCloud.json")
     }

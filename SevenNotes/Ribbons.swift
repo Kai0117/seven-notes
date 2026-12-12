@@ -41,7 +41,7 @@ struct Ribbons: View {
             // 紐は細いが、押せる範囲は紐のまわりまで広くとる
             VStack(spacing: 3) {
                 RibbonShape()
-                    .fill(Color(NoteColors.ribbon(index)))
+                    .fill(Color(NoteColors.band(index)))
                     .opacity(isLocked ? 0.3 : opacity(isSelected: isSelected, isEmpty: text.isEmpty))
                     .frame(width: 11, height: isSelected ? 48 : 28)
                 if isLocked {
@@ -125,7 +125,7 @@ extension NotePreview {
             empty.font = Font(EditorController.font)
             return empty
         }
-        let (title, body) = NoteText.split(NoteFormat.plain(String(text.prefix(800))))
+        let (title, body) = NoteText.split(String(text.prefix(800)))
         var result = AttributedString(title)
         result.font = Font(EditorController.titleFont)
         if !body.isEmpty {
