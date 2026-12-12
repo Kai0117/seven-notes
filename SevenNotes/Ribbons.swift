@@ -17,7 +17,6 @@ struct Ribbons: View {
     let onShareImage: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
-    @AppStorage(AppearanceSetting.key) private var appearance = AppearanceSetting.system
 
     var body: some View {
         HStack(spacing: 0) {
@@ -73,16 +72,6 @@ struct Ribbons: View {
                 .disabled(text.isEmpty)
             Divider()
             Button("7枚を画像でシェア", systemImage: "photo.on.rectangle") { onShareImage() }
-            // 画面の明るさ（ライト・ダーク）をアプリの中で選ぶ
-            Menu {
-                Picker("画面の明るさ", selection: $appearance) {
-                    ForEach(AppearanceSetting.allCases) { setting in
-                        Text(setting.title).tag(setting)
-                    }
-                }
-            } label: {
-                Label("画面の明るさ", systemImage: "circle.lefthalf.filled")
-            }
         } preview: {
             NotePreview(text: text)
         }

@@ -206,6 +206,15 @@ struct AppearanceSettingTests {
         #expect(AppearanceSetting.dark.style == .dark)
         #expect(AppearanceSetting.allCases.map(\.title) == ["iPhone に合わせる", "ライト", "ダーク"])
     }
+
+    @MainActor @Test func 選んだものを覚える() {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        #expect(AppearanceSetting.current(in: defaults) == .system)
+        AppearanceSetting.dark.choose(in: defaults)
+        #expect(AppearanceSetting.current(in: defaults) == .dark)
+        AppearanceSetting.system.choose(in: defaults)
+        #expect(AppearanceSetting.current(in: defaults) == .system)
+    }
 }
 
 // MARK: - しおり紐の色

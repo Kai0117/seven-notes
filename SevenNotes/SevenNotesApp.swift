@@ -8,7 +8,7 @@ struct SevenNotesApp: App {
     @State private var sync: CloudSync?
     /// 初めて開いたときの問いとガイドを、もう見たか
     @AppStorage(Onboarding.seenKey) private var hasSeenGuide = false
-    /// 画面の明るさ（iPhone に合わせる・ライト・ダーク）。紐の長押しメニューで選ぶ
+    /// 画面の明るさ（iPhone に合わせる・ライト・ダーク）。キーボードの上のボタンで選ぶ
     @AppStorage(AppearanceSetting.key) private var appearance = AppearanceSetting.system
     // 単体テストの間は App Store に問い合わせない
     @State private var purchases = Purchases(
@@ -90,6 +90,17 @@ enum AppearanceSetting: String, CaseIterable, Identifiable {
         case .light: .light
         case .dark: .dark
         }
+    }
+
+    /// いま選んでいるもの
+    static func current(in defaults: UserDefaults = .standard) -> AppearanceSetting {
+        defaults.string(forKey: key).flatMap(AppearanceSetting.init(rawValue:)) ?? .system
+    }
+
+    /// 選ぶ：覚えて、すぐ当てる
+    func choose(in defaults: UserDefaults = .standard) {
+        defaults.set(rawValue, forKey: Self.key)
+        apply()
     }
 
     /// 開いているすべての窓に当てる

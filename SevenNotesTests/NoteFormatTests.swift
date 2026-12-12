@@ -141,6 +141,14 @@ struct FormatEditorTests {
         #expect(store.texts[0] == "買うもの\n・牛乳\n・")
     }
 
+    @Test func キーボードの上に箇条書きと画面の明るさのボタンがある() {
+        let (_, textView, _) = makeEditor("題\n本文")
+        let items = (textView.inputAccessoryView as? UIToolbar)?.items
+        #expect(items?.compactMap(\.accessibilityLabel) == ["箇条書き", "画面の明るさ"])
+        // 明るさのボタンは、押すとメニューが出る
+        #expect(items?.first { $0.accessibilityLabel == "画面の明るさ" }?.menu != nil)
+    }
+
     @Test func タイトルの中では箇条書きのボタンを押せない() {
         let (controller, textView, _) = makeEditor("題\n本文")
         textView.selectedRange = NSRange(location: 1, length: 0)

@@ -18,6 +18,21 @@ final class EditorController: NSObject, UITextViewDelegate {
     private lazy var bulletButton = makeButton(symbol: "list.bullet", label: "箇条書き") { [weak self] in
         self?.toggleBullet()
     }
+    /// キーボードの上の「画面の明るさ」（押すと、iPhone に合わせる・ライト・ダークを選ぶメニューが出る）
+    private lazy var appearanceButton: UIBarButtonItem = {
+        let menu = UIMenu(title: "画面の明るさ", children: [
+            // 開くたびに作り直して、いま選んでいるものに印を付ける
+            UIDeferredMenuElement.uncached { completion in
+                let current = AppearanceSetting.current()
+                completion(AppearanceSetting.allCases.map { setting in
+                    UIAction(title: setting.title, state: setting == current ? .on : .off) { _ in setting.choose() }
+                })
+            }
+        ])
+        let item = UIBarButtonItem(image: UIImage(systemName: "circle.lefthalf.filled"), menu: menu)
+        item.accessibilityLabel = "画面の明るさ"
+        return item
+    }()
     /// メモごとのカーソル位置（アプリを開いている間だけ覚える）
     private var selections: [Int: NSRange] = [:]
     /// 変換が終わったときに呼ぶ（iCloud から届いて待たせていた中身を入れるため）
@@ -114,12 +129,12 @@ final class EditorController: NSObject, UITextViewDelegate {
         show(store.selected)
     }
 
-    // MARK: 箇条書き
+    // MARK: キーボードの上の帯
 
-    /// キーボードの上の帯。箇条書きのボタンだけ
+    /// キーボードの上の帯。箇条書きと、画面の明るさの2つだけ
     private func makeAccessory() -> UIView {
         let bar = UIToolbar(frame: CGRect(x: 0, y: 0, width: 320, height: 44))
-        bar.items = [bulletButton, .flexibleSpace()]
+        bar.items = [bulletButton, .fixedSpace(8), appearanceButton, .flexibleSpace()]
         bar.tintColor = UIColor(named: "Ink") ?? .label
         // 帯は透明にして、書く面の色を透かす（ボタンだけが浮かぶように）
         let appearance = UIToolbarAppearance()
