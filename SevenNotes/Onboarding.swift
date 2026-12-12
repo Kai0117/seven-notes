@@ -460,7 +460,7 @@ private struct MiniNote: View {
                 .fill(Color(NoteColors.card(2))))
         .overlay(alignment: .topLeading) {
             // 開いている枚の色のカーソル
-            Capsule().fill(Color(NoteColors.ribbon(2)))
+            Capsule().fill(Color(NoteColors.band(2)))
                 .frame(width: 2.5, height: 20)
                 .offset(x: 146, y: 16)
         }

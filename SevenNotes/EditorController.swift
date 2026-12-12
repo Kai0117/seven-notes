@@ -259,7 +259,7 @@ final class EditorController: NSObject, UITextViewDelegate {
         let text = store.texts[index]
         textView.attributedText = Self.styled(text, index: index)
         styledText = text
-        textView.tintColor = NoteColors.ribbon(index)  // カーソルはその枚の紐の色
+        textView.tintColor = NoteColors.band(index)  // カーソルはその枚の紐の色（暗いときは白）
         // 別のメモでの編集を「取り消し」で持ち込まないように
         textView.undoManager?.removeAllActions()
 
@@ -281,7 +281,7 @@ final class EditorController: NSObject, UITextViewDelegate {
         var range = textView.selectedRange
         textView.attributedText = Self.styled(text, index: index)
         styledText = text
-        textView.tintColor = NoteColors.ribbon(index)  // カーソルはその枚の紐の色
+        textView.tintColor = NoteColors.band(index)  // カーソルはその枚の紐の色（暗いときは白）
         textView.undoManager?.removeAllActions()
         let length = (text as NSString).length
         if NSMaxRange(range) > length { range = NSRange(location: length, length: 0) }

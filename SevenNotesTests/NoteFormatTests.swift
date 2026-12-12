@@ -149,6 +149,14 @@ struct FormatEditorTests {
         #expect(items?.first { $0.accessibilityLabel == "画面の明るさ" }?.menu != nil)
     }
 
+    @Test func カーソルは明るいときその枚の色で暗いときは白() {
+        let (_, textView, _) = makeEditor("題\n本文")
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        #expect(textView.tintColor.resolvedColor(with: dark) == UIColor.white.resolvedColor(with: dark))
+        #expect(textView.tintColor.resolvedColor(with: light) == NoteColors.ribbon(0).resolvedColor(with: light))
+    }
+
     @Test func タイトルの中では箇条書きのボタンを押せない() {
         let (controller, textView, _) = makeEditor("題\n本文")
         textView.selectedRange = NSRange(location: 1, length: 0)

@@ -23,8 +23,7 @@ enum NoteColors {
         }
     }
 
-    /// 紐として描く色。明るいときはその枚の紐の色、暗いときはどの枚も白（黒い地に白い字に合わせる）。
-    /// カーソルは、暗いときもその枚の色のまま（`ribbon`）
+    /// 紐とカーソルの色。明るいときはその枚の紐の色、暗いときはどの枚も白（黒い地に白い字に合わせる）
     static func band(_ index: Int) -> UIColor {
         let tint = ribbon(index)
         return UIColor { traits in
