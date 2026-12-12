@@ -150,10 +150,19 @@ struct OnboardingTests {
         #expect(!Onboarding.shouldShow(hasSeen: false, texts: written))
     }
 
-    @Test func ガイドは3枚で見出しと文がそろっている() {
+    @Test func ガイドの枚数と見出しと文がそろっている() {
+        #expect(Onboarding.pageCount == 5)
         #expect(Copy.titles.count == Onboarding.pageCount)
         #expect(Copy.bodies.count == Onboarding.pageCount)
         #expect(!Copy.lead.isEmpty)
+        #expect(Copy.leadPage < Onboarding.pageCount)
+    }
+
+    @Test func 問いの3つのモヤモヤに見本のメモが1枚ずつ答える() {
+        #expect(Copy.worries.count == 3)
+        #expect(Copy.samples.count == Copy.worries.count)
+        // 見本のメモは紐の色（7色）で塗るので、7枚を超えない
+        #expect(Copy.samples.count <= NoteStore.noteCount)
     }
 }
 

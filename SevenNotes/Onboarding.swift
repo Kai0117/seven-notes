@@ -1,16 +1,33 @@
 import SwiftUI
 import UIKit
 
-/// 初めて開いたときだけ出す、問い1つと短いガイド（3枚）。
+/// 初めて開いたときだけ出す、問い1つと短いガイド（5枚）。
 ///
 /// - 問いは投げかけるだけで、答えは求めない（はい・いいえのボタンは置かない）。「次へ」でガイドへ進む。
+/// - ガイドは「AIの答えがあふれる → ものさしは7枚だけ → 大事なメモはピン留め → しおり紐 → はじめは3枚から」。
 /// - 終わるのは最後の枚の「書きはじめる」だけ。終えたかどうかだけを端末に覚える（`seenKey`）。
 /// - 書く画面（本文の欄）とは別の画面なので、日本語の変換まわりには関わらない。
 ///   終えると書く画面に替わり、そこで初めてカーソルが立つ。
 struct Onboarding: View {
     /// ガイドを終えたかどうか（UserDefaults のキー）
     static let seenKey = "hasSeenGuide"
-    static let pageCount = 3
+
+    /// ガイドの各枚に出す絵
+    enum Page: Equatable {
+        /// AI の答えの吹き出しが、次々に積もってあふれる
+        case flood
+        /// 吹き出しが紐に吸いこまれ、3枚のメモ（ものさし）だけが残る
+        case measures
+        /// 大事な1枚を、ウィジェットでホーム画面にピン留めする
+        case pin
+        /// しおり紐と、1行目がタイトルになる紙
+        case ribbons
+        /// 4〜7枚目は鍵つき
+        case locked
+    }
+
+    static let pages: [Page] = [.flood, .measures, .pin, .ribbons, .locked]
+    static var pageCount: Int { pages.count }
 
     /// もうメモを書いている人（前の版から上げた人など）には出さない
     static func shouldShow(hasSeen: Bool, texts: [String]) -> Bool {
@@ -45,13 +62,16 @@ struct Onboarding: View {
             GuideRibbons(kind: .all)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 2)
-            Spacer()
-            Text(Copy.question)
-                .font(Font(Self.questionFont))
-                .lineSpacing(6)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
+            // 文字を大きくしていて入りきらないときだけ、縦に送れるようにする
+            ViewThatFits(in: .vertical) {
+                questionText
+                    .frame(maxHeight: .infinity)
+                ScrollView {
+                    questionText
+                        .padding(.vertical, 24)
+                }
+                .scrollIndicators(.hidden)
+            }
             // ガイドの「次へ」と同じ場所・同じ見た目にして、押す場所が動かないようにする
             HStack {
                 Spacer()
@@ -62,20 +82,47 @@ struct Onboarding: View {
         .padding(.bottom, 20)
     }
 
+    private var questionText: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Copy.question)
+                .font(Font(Self.questionFont))
+                .lineSpacing(6)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Copy.worries, id: \.self) { worry in
+                    Text("「\(worry)」")
+                        .font(.body)
+                        .lineSpacing(4)
+                        .foregroundStyle(Color("Ink").opacity(0.75))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, 14)
+                        .overlay(alignment: .leading) {
+                            Capsule()
+                                .fill(Color("Ink").opacity(0.15))
+                                .frame(width: 3)
+                        }
+                }
+            }
+            .padding(.top, 26)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     // MARK: ガイド
 
     private var guide: some View {
         VStack(spacing: 0) {
             TabView(selection: $page) {
                 ForEach(0..<Self.pageCount, id: \.self) { index in
-                    GuidePage(index: index, lead: index == 0 ? Copy.lead : nil)
+                    GuidePage(index: index, isCurrent: index == page)
                         .tag(index)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
 
             HStack {
-                // いま何枚目か（3つの点）
+                // いま何枚目か（枚数ぶんの点）
                 HStack(spacing: 7) {
                     ForEach(0..<Self.pageCount, id: \.self) { index in
                         Capsule()
@@ -127,65 +174,137 @@ struct Onboarding: View {
 
 /// 画面の言葉。差し替えやすいよう、ここに集めておく。
 enum Copy {
-    static let question = "AI疲れ、\nしていませんか？"
+    static let question = "AIを使っていて、\nこんなモヤモヤ\nありませんか？"
 
-    /// ガイドの最初の一言（問いを受けて）
+    /// 問いの下に並べる、よくあるモヤモヤ
+    static let worries = [
+        "なんか思ってたのと違う",
+        "上司のOKの理由がわからない",
+        "AIと話したのに、考えが頭に残らない",
+    ]
+
+    /// 「ものさしは、7枚だけ」の枚に添える一言
     static let lead = "ここは、AIの入っていないメモです。"
+    /// 一言を添える枚
+    static let leadPage = 1
 
     static let titles = [
-        "書けるのは、7枚だけ。",
+        "答えは、いくらでも出る。",
+        "ものさしは、7枚だけ。",
+        "大事なメモは、ピン留め。",
         "しおり紐で、切り替える。",
         "はじめは、3枚から。",
     ]
 
     static let bodies = [
-        "8枚目は作れません。考え続けたいことだけを置いて、何度でも戻ってきてください。",
+        "でも、どれを選ぶかの「ものさし」は、まだ自分の中にありません。だから「なんか違う」が起きます。",
+        "AIに聞く前に、自分の基準を書いておく。8枚目は作れないので、本当に大事なことだけが残ります。",
+        "いちばん大事な1枚は、ウィジェットでホーム画面に。開かなくても、毎日目に入ります。",
         "紐を押すと、その1枚が開きます。長押しで、コピー・共有・消す。1行目は、大きな字のタイトルになります。",
         "少ない枚数で、何を残すかを選ぶところから。足りなくなったら、一度の購入で4〜7枚目も開きます。メモは iCloud に残るので、機種を変えてもそのままです。",
     ]
+
+    /// 「ものさしは、7枚だけ」の絵に出す3枚。問いの3つのモヤモヤに1枚ずつ答える
+    static let samples: [(title: String, body: String, answers: String)] = [
+        ("採用ページで大事なこと", "1. 1日の仕事の流れが想像できる\n2. 大変なことも先に書く\n3. 現場の言葉で書く", "思ってたのと違う →"),
+        ("部長が企画書を見る基準", "・1行目に結論\n・数字に出どころ\n・来週なにをするか", "OKの理由 →"),
+        ("副業を始めるかどうか", "一見、収入の話だが、実際には夜を手放す話。\n結論：3か月は残業を減らすのが先。", "考えが残らない →"),
+    ]
+
+    /// あふれる吹き出しのラベル
+    static let floodLabels = ["AIの答え", "案その3", "別の視点では", "まとめると", "ほかにも", "補足", "案その7", "結論として", "一方で", "さらに"]
+    static let floodCount = "+128件"
 }
 
-/// ガイドの1枚：上に紐の絵、下に見出しと短い文。
+/// ガイドの1枚：上に絵、下に見出しと短い文。
 private struct GuidePage: View {
     let index: Int
-    let lead: String?
+    /// いま見えている枚か（絵の動きを、見えたときに始めるため）
+    let isCurrent: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            GuideRibbons(kind: kind)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 2)
-            if index == 1 {
-                MiniNote()
-                    .padding(.top, 60)
+        // 文字を大きくしていて絵と文が入りきらないときは、絵を外して文だけを縦に送れるようにする
+        ViewThatFits(in: .vertical) {
+            VStack(alignment: .leading, spacing: 0) {
+                illustration
+                    .frame(maxWidth: .infinity, minHeight: minIllustrationHeight, maxHeight: .infinity, alignment: .top)
+                    .clipped()
+                text
+                    .padding(.top, 20)
+                Spacer()
+                    .frame(height: 40)
             }
-            Spacer()
-            if let lead {
-                Text(lead)
+            ScrollView {
+                text
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 24)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .padding(.horizontal, 28)
+    }
+
+    private var text: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if index == Copy.leadPage {
+                Text(Copy.lead)
                     .font(.subheadline)
                     .foregroundStyle(Color("Ink").opacity(NoteColors.secondaryOpacity))
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 10)
             }
             Text(Copy.titles[index])
                 .font(Font(EditorController.titleFont))
                 .padding(.bottom, 14)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(Copy.bodies[index])
                 .font(.body)
                 .lineSpacing(7)
                 .foregroundStyle(Color("Ink").opacity(0.75))
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer()
-                .frame(height: 40)
         }
-        .padding(.horizontal, 28)
     }
 
-    private var kind: GuideRibbons.Kind {
-        switch index {
-        case 0: .all
-        case 1: .selected(2)
-        default: .locked
+    /// 絵が欠けずに見える高さ。これが取れないときは、絵を外す
+    private var minIllustrationHeight: CGFloat {
+        switch Onboarding.pages[index] {
+        case .flood: 220
+        case .measures: 360
+        case .pin: 260
+        case .ribbons: 180
+        case .locked: 50
+        }
+    }
+
+    @ViewBuilder private var illustration: some View {
+        switch Onboarding.pages[index] {
+        case .flood:
+            AnswerFlood(isActive: isCurrent)
+                .padding(.horizontal, -28)  // 画面の端まで広げる
+        case .measures:
+            VStack(spacing: 0) {
+                GuideRibbons(kind: .all)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 2)
+                SampleNotes(isActive: isCurrent)
+                    .padding(.top, 14)
+            }
+        case .pin:
+            PinnedWidget(isActive: isCurrent)
+                .padding(.top, 40)
+        case .ribbons:
+            VStack(spacing: 0) {
+                GuideRibbons(kind: .selected(2))
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 2)
+                MiniNote()
+                    .padding(.top, 60)
+            }
+        case .locked:
+            GuideRibbons(kind: .locked)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 2)
         }
     }
 }
@@ -260,5 +379,243 @@ private struct MiniNote: View {
                 .offset(x: 146, y: 16)
         }
         .accessibilityHidden(true)
+    }
+}
+
+// MARK: - ガイドの絵（動きつき）
+
+/// 吹き出しを散らす位置。毎回同じ並びになるよう、決まった数列から作る
+private struct Scatter {
+    let x: CGFloat  // 0〜1（幅に対する割合）
+    let y: CGFloat  // 0〜1（高さに対する割合）
+    let angle: Double
+    let lines: Int
+
+    static func make(count: Int, seed: UInt64 = 7) -> [Scatter] {
+        var s = seed
+        func next() -> Double {
+            s = s &* 6364136223846793005 &+ 1442695040888963407
+            return Double(s >> 33) / Double(1 << 31)
+        }
+        return (0..<count).map { _ in
+            Scatter(x: next(), y: next(), angle: next() * 20 - 10, lines: 2 + Int(next() * 3))
+        }
+    }
+}
+
+/// AI の答えに見立てた吹き出し（文字は線で表す）
+private struct AnswerBubble: View {
+    let label: String
+    let lines: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(Color("Ink").opacity(0.4))
+                .padding(.bottom, 1)
+            ForEach(0..<lines, id: \.self) { line in
+                Capsule()
+                    .fill(Color("Ink").opacity(0.12))
+                    .frame(height: 5)
+                    .frame(maxWidth: line == lines - 1 ? 80 : .infinity, alignment: .leading)
+            }
+        }
+        .padding(12)
+        .frame(width: 150, alignment: .leading)
+        .background(
+            UnevenRoundedRectangle(
+                topLeadingRadius: 16, bottomLeadingRadius: 4, bottomTrailingRadius: 16,
+                topTrailingRadius: 16, style: .continuous
+            )
+            .fill(Color(uiColor: .secondarySystemGroupedBackground))  // 明るいときは白、暗いときは紙より少し明るい灰
+            .shadow(color: .black.opacity(0.1), radius: 4, y: 2))
+    }
+}
+
+/// 1枚目：AI の答えが次々に積もって、画面からあふれる
+private struct AnswerFlood: View {
+    let isActive: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+    private static let bubbles = Scatter.make(count: 26)
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .topLeading) {
+                ForEach(Self.bubbles.indices, id: \.self) { i in
+                    let b = Self.bubbles[i]
+                    AnswerBubble(label: Copy.floodLabels[i % Copy.floodLabels.count], lines: b.lines)
+                        .rotationEffect(.degrees(b.angle))
+                        .position(x: -20 + b.x * (geo.size.width + 40), y: 40 + b.y * (geo.size.height - 40))
+                        .opacity(shown ? 1 : 0)
+                        .scaleEffect(shown ? 1 : 0.7)
+                        .animation(reduceMotion ? nil : .spring(duration: 0.45).delay(Double(i) * 0.05), value: shown)
+                }
+                Text(Copy.floodCount)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Color("Paper"))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(Color("Ink")))
+                    .position(x: geo.size.width - 60, y: 16)
+                    .opacity(shown ? 1 : 0)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.3).delay(1.0), value: shown)
+            }
+        }
+        .mask(LinearGradient(stops: [.init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
+                             startPoint: .top, endPoint: .bottom))
+        .clipped()
+        .accessibilityHidden(true)
+        .onAppear { shown = isActive || reduceMotion }
+        .onChange(of: isActive) { _, active in shown = active || reduceMotion }
+    }
+}
+
+/// 2枚目：あふれていた吹き出しが紐に吸いこまれ、3枚のメモ（ものさし）だけが残る
+private struct SampleNotes: View {
+    let isActive: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 0：吹き出しが散らばっている　1：吸いこまれてメモが出た
+    @State private var settled = false
+    private static let ghosts = Scatter.make(count: 9, seed: 11)
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            VStack(spacing: 12) {
+                ForEach(Copy.samples.indices, id: \.self) { i in
+                    SampleCard(index: i)
+                        .opacity(settled ? 1 : 0)
+                        .offset(y: settled ? 0 : 24)
+                        .animation(reduceMotion ? nil : .spring(duration: 0.5).delay(0.45 + Double(i) * 0.1), value: settled)
+                }
+            }
+            // 吸いこまれていく吹き出し（動きを減らす設定のときは出さない）
+            if !reduceMotion {
+                GeometryReader { geo in
+                    ForEach(Self.ghosts.indices, id: \.self) { i in
+                        let g = Self.ghosts[i]
+                        AnswerBubble(label: Copy.floodLabels[i % Copy.floodLabels.count], lines: g.lines)
+                            .rotationEffect(.degrees(g.angle))
+                            .scaleEffect(settled ? 0.05 : 0.8)
+                            .position(
+                                x: settled ? geo.size.width / 2 : g.x * geo.size.width,
+                                y: settled ? -30 : 40 + g.y * 260)
+                            .opacity(settled ? 0 : 1)
+                            .animation(.easeIn(duration: 0.45).delay(Double(i) * 0.02), value: settled)
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+        }
+        .accessibilityHidden(true)
+        .onAppear { settled = isActive || reduceMotion }
+        .onChange(of: isActive) { _, active in settled = active || reduceMotion }
+    }
+}
+
+/// 3枚のメモの1枚。色は、その枚の紐の色
+private struct SampleCard: View {
+    let index: Int
+
+    var body: some View {
+        let sample = Copy.samples[index]
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(sample.title)
+                    .font(.system(size: 15, weight: .bold))
+                Spacer(minLength: 8)
+                Text(sample.answers)
+                    .font(.system(size: 10))
+                    .foregroundStyle(Color("Ink").opacity(0.5))
+            }
+            Text(sample.body)
+                .font(.system(size: 12.5))
+                .lineSpacing(3)
+                .foregroundStyle(Color("Ink").opacity(0.72))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 14)
+        .padding(.leading, 30)
+        .padding(.trailing, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color(NoteColors.screen(index))))
+        .overlay(alignment: .topLeading) {
+            RibbonShape()
+                .fill(Color(NoteColors.ribbon(index)))
+                .frame(width: 8, height: 24)
+                .padding(.leading, 12)
+        }
+    }
+}
+
+/// 3枚目：大事な1枚を、ウィジェットでホーム画面にピン留めする
+private struct PinnedWidget: View {
+    let isActive: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pinned = false
+    /// ピン留めする枚（「部長が企画書を見る基準」）
+    private let note = 1
+
+    var body: some View {
+        let sample = Copy.samples[note]
+        VStack(spacing: 0) {
+            // ウィジェット（中サイズ）
+            VStack(alignment: .leading, spacing: 8) {
+                Text(sample.title)
+                    .font(.system(size: 16, weight: .bold))
+                Text(sample.body)
+                    .font(.system(size: 13))
+                    .lineSpacing(3)
+                    .foregroundStyle(Color("Ink").opacity(0.72))
+            }
+            .padding(.top, 26)
+            .padding(.horizontal, 22)
+            .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+            .background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color(NoteColors.screen(note)))
+                    .shadow(color: .black.opacity(0.12), radius: 10, y: 4))
+            .overlay(alignment: .topLeading) {
+                RibbonShape()
+                    .fill(Color(NoteColors.ribbon(note)))
+                    .frame(width: 9, height: 26)
+                    .padding(.leading, 22)
+            }
+            .overlay(alignment: .topTrailing) {
+                Image(systemName: "pin.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Color(NoteColors.ribbon(0)))
+                    .rotationEffect(.degrees(35))
+                    .offset(x: 6, y: pinned ? -8 : -40)
+                    .opacity(pinned ? 1 : 0)
+                    .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.45).delay(0.35), value: pinned)
+            }
+            .scaleEffect(pinned ? 1 : 0.94)
+            .opacity(pinned ? 1 : 0)
+            .animation(reduceMotion ? nil : .spring(duration: 0.45), value: pinned)
+            Text("Nanamai")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Color("Ink").opacity(0.55))
+                .padding(.top, 6)
+            // まわりのアプリ（形だけ）
+            Grid(horizontalSpacing: 22, verticalSpacing: 22) {
+                ForEach(0..<2, id: \.self) { _ in
+                    GridRow {
+                        ForEach(0..<4, id: \.self) { _ in
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(Color("Ink").opacity(0.07))
+                                .frame(width: 58, height: 58)
+                        }
+                    }
+                }
+            }
+            .padding(.top, 22)
+        }
+        .accessibilityHidden(true)
+        .onAppear { pinned = isActive || reduceMotion }
+        .onChange(of: isActive) { _, active in pinned = active || reduceMotion }
     }
 }
