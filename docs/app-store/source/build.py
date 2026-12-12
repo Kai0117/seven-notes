@@ -13,7 +13,6 @@ WIDTHS = {
     "4": {"raw-guide-template.png": 1180},
     "5": {"sharecard.png": 840, "raw-sharesheet.png": 820},
     "6": {"raw-note2-dark.png": 1180},
-    "7": {"raw-note5.png": 1180},
 }
 TARGETS = [(1.0, (1320, 2868), ".."), (1206 / 1320, (1206, 2622), "../6.3")]
 build = os.path.join(HERE, "_build")
