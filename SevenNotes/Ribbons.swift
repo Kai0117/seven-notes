@@ -125,7 +125,7 @@ extension NotePreview {
             empty.font = Font(EditorController.font)
             return empty
         }
-        let (title, body) = NoteText.split(NoteFormat.plain(String(text.prefix(800))))
+        let (title, body) = NoteText.split(String(text.prefix(800)))
         var result = AttributedString(title)
         result.font = Font(EditorController.titleFont)
         if !body.isEmpty {

@@ -111,86 +111,6 @@ struct NoteFormatTests {
             to: text)
         #expect(result?.text == "題\n・牛乳")
     }
-
-    // MARK: マーカー
-
-    @Test func 二つの印で挟んだところがマーカー() {
-        let text = "題\n大事なのは==店名が読める==こと" as NSString
-        let all = NoteFormat.highlights(in: text)
-        #expect(all.count == 1)
-        #expect(text.substring(with: all[0].content) == "店名が読める")
-    }
-
-    @Test func 行をまたいだ印は組にしない() {
-        let text = "題\n==ここから\nここまで==\n==ここ==" as NSString
-        let all = NoteFormat.highlights(in: text)
-        #expect(all.map { text.substring(with: $0.content) } == ["ここ"])
-    }
-
-    @Test func 印を取り除いた中身() {
-        #expect(NoteFormat.plain("題\n==大事==なことと==もう1つ==") == "題\n大事なことともう1つ")
-        #expect(NoteFormat.plain("片方だけ==のこる") == "片方だけ==のこる")
-    }
-
-    @Test func 選んだところにマーカーを引いて中身を選んだままにする() {
-        let text = "題\n店名が読める"
-        let result = applied(
-            NoteFormat.toggleHighlight(in: text as NSString, selection: NSRange(location: 2, length: 2)), to: text)
-        #expect(result?.text == "題\n==店名==が読める")
-        #expect(result?.selection == NSRange(location: 4, length: 2))
-    }
-
-    @Test func マーカーの中を選ぶと外す() {
-        let text = "題\n==店名==が読める"
-        let result = applied(
-            NoteFormat.toggleHighlight(in: text as NSString, selection: NSRange(location: 4, length: 2)), to: text)
-        #expect(result?.text == "題\n店名が読める")
-        #expect(result?.selection == NSRange(location: 2, length: 2))
-    }
-
-    @Test func 何も選ばずに押すと印を入れてあいだに立つ() {
-        let text = "題\n"
-        let result = applied(NoteFormat.toggleHighlight(in: text as NSString, selection: caret(2)), to: text)
-        #expect(result?.text == "題\n====")
-        #expect(result?.selection == caret(4))
-    }
-
-    @Test func 中身の終わりで押すとマーカーの外へ出る() {
-        let text = "題\n==店名=="
-        let result = applied(NoteFormat.toggleHighlight(in: text as NSString, selection: caret(6)), to: text)
-        #expect(result?.text == text)
-        #expect(result?.selection == caret(8))
-    }
-
-    @Test func 中身の途中で押すとマーカーを外す() {
-        let text = "題\n==店名=="
-        let result = applied(NoteFormat.toggleHighlight(in: text as NSString, selection: caret(5)), to: text)
-        #expect(result?.text == "題\n店名")
-        #expect(result?.selection == caret(3))
-    }
-
-    @Test func 複数行を選ぶと行ごとに挟む() {
-        let text = "題\n牛乳\n\n卵"
-        let result = applied(
-            NoteFormat.toggleHighlight(in: text as NSString, selection: NSRange(location: 2, length: length(text) - 2)),
-            to: text)
-        #expect(result?.text == "題\n==牛乳==\n\n==卵==")
-    }
-
-    @Test func 絵文字があっても位置がずれない() {
-        let text = "題\n😀==大事=="
-        let all = NoteFormat.highlights(in: text as NSString)
-        #expect((text as NSString).substring(with: all[0].content) == "大事")
-        #expect(NoteFormat.plain(text) == "題\n😀大事")
-    }
-
-    // MARK: ほかの画面には印を出さない
-
-    @Test func ウィジェットには印を出さない() {
-        let preview = NotePreviewText(text: "==大事==なこと\n・==店名==が読める")
-        #expect(preview.title == "大事なこと")
-        #expect(preview.body == "・店名が読める")
-    }
 }
 
 @MainActor
@@ -203,12 +123,6 @@ struct FormatEditorTests {
         let textView = NoteEditorView()
         controller.attach(textView)
         return (controller, textView, store)
-    }
-
-    @Test func キーボードの上に箇条書きとマーカーのボタンがある() {
-        let (_, textView, _) = makeEditor("題\n本文")
-        let labels = (textView.inputAccessoryView as? UIToolbar)?.items?.compactMap(\.accessibilityLabel)
-        #expect(labels == ["箇条書き", "マーカー"])
     }
 
     @Test func ボタンで付けた記号は保存する中身に入る() {
@@ -225,20 +139,6 @@ struct FormatEditorTests {
         let allowed = controller.textView(textView, shouldChangeTextIn: textView.selectedRange, replacementText: "\n")
         #expect(!allowed)
         #expect(store.texts[0] == "買うもの\n・牛乳\n・")
-    }
-
-    @Test func マーカーの中身にはその枚の色を敷く() {
-        let (_, textView, _) = makeEditor("題\n==大事==")
-        let color = textView.textStorage.attribute(.backgroundColor, at: 4, effectiveRange: nil) as? UIColor
-        #expect(color != nil)
-        #expect(textView.textStorage.attribute(.backgroundColor, at: 2, effectiveRange: nil) == nil)
-    }
-
-    @Test func 字を選ぶとメニューの先頭にマーカーが出る() {
-        let (controller, textView, _) = makeEditor("題\n大事")
-        let menu = controller.textView(textView, editMenuForTextIn: NSRange(location: 2, length: 2), suggestedActions: [])
-        #expect((menu?.children.first as? UIAction)?.title == "マーカー")
-        #expect(controller.textView(textView, editMenuForTextIn: NSRange(location: 2, length: 0), suggestedActions: []) == nil)
     }
 
     @Test func タイトルの中では箇条書きのボタンを押せない() {
