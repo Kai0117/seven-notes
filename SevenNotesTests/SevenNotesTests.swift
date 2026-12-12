@@ -152,7 +152,7 @@ struct OnboardingTests {
     }
 
     @Test func ガイドの枚数と見出しと文がそろっている() {
-        #expect(Onboarding.pageCount == 5)
+        #expect(Onboarding.pageCount == 6)
         #expect(Copy.titles.count == Onboarding.pageCount)
         #expect(Copy.bodies.count == Onboarding.pageCount)
         #expect(!Copy.lead.isEmpty)

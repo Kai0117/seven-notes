@@ -1,10 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// 初めて開いたときだけ出す、問い1つと短いガイド（5枚）と、最初の1枚の型選び。
+/// 初めて開いたときだけ出す、問い1つと短いガイド（6枚）と、最初の1枚の型選び。
 ///
 /// - 問いは投げかけるだけで、答えは求めない（はい・いいえのボタンは置かない）。「次へ」でガイドへ進む。
-/// - ガイドは「AIの答えがあふれる → ものさしは7枚だけ → 大事なメモはピン留め → しおり紐 → はじめは3枚から」。
+/// - ガイドは「AIの答えがあふれる → ものさしは7枚だけ → 大事なメモはピン留め → しおり紐 → ダークモード → はじめは3枚から」。
 /// - 最後に「最初の1枚」の型を選ぶ（または白紙ではじめる）と終わる。終えたかどうかだけを端末に覚える（`seenKey`）。
 ///   選んだ型は、書く画面を作る前に1枚目に入れる（`EditorController.begin(with:)`）。
 /// - 書く画面（本文の欄）とは別の画面なので、日本語の変換まわりには関わらない。
@@ -23,11 +23,13 @@ struct Onboarding: View {
         case pin
         /// しおり紐と、1行目がタイトルになる紙
         case ribbons
+        /// ライトとダークの2つの画面（キーボードの上の ◐ で切り替える）
+        case appearance
         /// 4〜7枚目は鍵つき
         case locked
     }
 
-    static let pages: [Page] = [.flood, .measures, .pin, .ribbons, .locked]
+    static let pages: [Page] = [.flood, .measures, .pin, .ribbons, .appearance, .locked]
     static var pageCount: Int { pages.count }
 
     /// もうメモを書いている人（前の版から上げた人など）には出さない
@@ -103,12 +105,6 @@ struct Onboarding: View {
                         .lineSpacing(4)
                         .foregroundStyle(Color("Ink").opacity(0.75))
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.leading, 14)
-                        .overlay(alignment: .leading) {
-                            Capsule()
-                                .fill(Color("Ink").opacity(0.15))
-                                .frame(width: 3)
-                        }
                 }
             }
             .padding(.top, 26)
@@ -254,10 +250,11 @@ enum Copy {
     static let leadPage = 1
 
     static let titles = [
-        "答えは、いくらでも出る。",
-        "ものさしは、7枚だけ。",
-        "大事なメモは、ピン留め。",
+        "AIの答えは、いくらでも出る。",
+        "ものさし（メモ）は、\nたった7枚だけ。",
+        "大事なメモは、\nホームにピン留め。",
         "しおり紐で、切り替える。",
+        "夜は、ダークモードで。",
         "はじめは、3枚から。",
     ]
 
@@ -266,13 +263,14 @@ enum Copy {
         "AIに聞く前に、自分の基準を書いておく。8枚目は作れないので、本当に大事なことだけが残ります。",
         "いちばん大事な1枚は、ウィジェットでホーム画面に。開かなくても、毎日目に入ります。",
         "紐を押すと、その1枚が開きます。長押しで、コピー・共有・消す。1行目は、大きな字のタイトルになります。",
+        "キーボードの上の ◐ で、ライトとダークを切り替えられます。ダークは、黒い地に白い字。iPhone の設定に合わせることもできます。",
         "少ない枚数で、何を残すかを選ぶところから。足りなくなったら、一度の購入で4〜7枚目も開きます。メモは iCloud に残るので、機種を変えてもそのままです。",
     ]
 
     /// 「ものさしは、7枚だけ」の絵に出す3枚。問いの3つのモヤモヤに1枚ずつ答える
     static let samples: [(title: String, body: String, answers: String)] = [
         ("採用ページで大事なこと", "1. 1日の仕事の流れが想像できる\n2. 大変なことも先に書く\n3. 現場の言葉で書く", "思ってたのと違う →"),
-        ("部長が企画書を見る基準", "・1行目に結論\n・数字に出どころ\n・来週なにをするか", "OKの理由 →"),
+        ("マネージャーが企画書を見る基準", "・1行目に結論\n・数字に出どころ\n・来週なにをするか", "OKの理由 →"),
         ("副業を始めるかどうか", "一見、収入の話だが、実際には夜を手放す話。\n結論：3か月は残業を減らすのが先。", "考えが残らない →"),
     ]
 
@@ -355,6 +353,7 @@ private struct GuidePage: View {
         case .measures: compact ? 320 : 370
         case .pin: 260
         case .ribbons: 180
+        case .appearance: 250
         case .locked: 50
         }
     }
@@ -387,6 +386,9 @@ private struct GuidePage: View {
                 MiniNote()
                     .padding(.top, 60)
             }
+        case .appearance:
+            AppearanceDemo()
+                .padding(.top, 30)
         case .locked:
             GuideRibbons(kind: .locked)
                 .frame(maxWidth: .infinity)
@@ -670,7 +672,7 @@ private struct PinnedWidget: View {
     let isActive: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pinned = false
-    /// ピン留めする枚（「部長が企画書を見る基準」）
+    /// ピン留めする枚（「マネージャーが企画書を見る基準」）
     private let note = 1
 
     var body: some View {
@@ -714,19 +716,17 @@ private struct PinnedWidget: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Color("Ink").opacity(0.55))
                 .padding(.top, 6)
-            // まわりのアプリ（形だけ）
-            Grid(horizontalSpacing: 22, verticalSpacing: 22) {
-                ForEach(0..<2, id: \.self) { _ in
+            // まわりのアプリ（見本のアイコン。実在のアプリの絵柄は使わず、記号と色だけ）
+            Grid(horizontalSpacing: 22, verticalSpacing: 12) {
+                ForEach(0..<2, id: \.self) { row in
                     GridRow {
-                        ForEach(0..<4, id: \.self) { _ in
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .fill(Color("Ink").opacity(0.07))
-                                .frame(width: 58, height: 58)
+                        ForEach(0..<4, id: \.self) { column in
+                            SampleAppIcon(app: SampleAppIcon.apps[row * 4 + column])
                         }
                     }
                 }
             }
-            .padding(.top, 22)
+            .padding(.top, 18)
         }
         .accessibilityHidden(true)
         .onAppear { pinned = isActive || reduceMotion }
@@ -755,7 +755,7 @@ nonisolated struct FirstNoteTemplate: Equatable, Identifiable {
 
     static let all = [
         FirstNoteTemplate(
-            id: "conditions", name: "「良い」の条件", answers: "思ってたのと違う",
+            id: "conditions", name: "AIの出力の「良い」の条件", answers: "思ってたのと違う",
             text: "〇〇で大事なこと\n1. \n2. \n3. \n・外したもの："),
         FirstNoteTemplate(
             id: "yardstick", name: "相手のものさし", answers: "OKの理由",
@@ -764,4 +764,107 @@ nonisolated struct FirstNoteTemplate: Equatable, Identifiable {
             id: "decision", name: "いまの結論", answers: "考えが残らない",
             text: "〇〇をどうするか\n結論：\n理由：\n・次にやること："),
     ]
+}
+
+/// ピン留めの絵で、ウィジェットのまわりに並べる見本のアプリ。
+/// 実在のアプリのアイコンは使わず、SF Symbols の記号と落ちついた色だけで描く
+private struct SampleAppIcon: View {
+    struct App {
+        let symbol: String
+        let name: String
+        let color: UInt32
+    }
+
+    static let apps = [
+        App(symbol: "camera.fill", name: "カメラ", color: 0x6b6f76),
+        App(symbol: "photo.fill", name: "写真", color: 0xe2a03b),
+        App(symbol: "map.fill", name: "地図", color: 0x4e9e86),
+        App(symbol: "music.note", name: "音楽", color: 0xd47791),
+        App(symbol: "envelope.fill", name: "メール", color: 0x3d5c9a),
+        App(symbol: "calendar", name: "予定", color: 0xd2553a),
+        App(symbol: "clock.fill", name: "時計", color: 0x2c2c2e),
+        App(symbol: "cloud.sun.fill", name: "天気", color: 0x5a9fd6),
+    ]
+
+    let app: App
+
+    var body: some View {
+        VStack(spacing: 4) {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color(red: Double((app.color >> 16) & 0xff) / 255,
+                            green: Double((app.color >> 8) & 0xff) / 255,
+                            blue: Double(app.color & 0xff) / 255))
+                .frame(width: 58, height: 58)
+                .overlay {
+                    Image(systemName: app.symbol)
+                        .font(.system(size: 24, weight: .medium))
+                        .foregroundStyle(.white)
+                }
+            Text(app.name)
+                .font(.system(size: 10))
+                .foregroundStyle(Color("Ink").opacity(0.6))
+        }
+    }
+}
+
+/// ダークモードの枚：ライトとダークの小さな画面を並べ、あいだに ◐ を置く
+private struct AppearanceDemo: View {
+    var body: some View {
+        HStack(alignment: .center, spacing: 18) {
+            screen(dark: false)
+            Image(systemName: "circle.lefthalf.filled")
+                .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(Color("Ink").opacity(0.7))
+            screen(dark: true)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityHidden(true)
+    }
+
+    private func screen(dark: Bool) -> some View {
+        VStack(spacing: 8) {
+            MiniScreen()
+                .environment(\.colorScheme, dark ? .dark : .light)
+            Text(dark ? "ダーク" : "ライト")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color("Ink").opacity(0.6))
+        }
+    }
+}
+
+/// 書く画面の縮図（紐と、タイトルと本文の線）。明暗は外から決める
+private struct MiniScreen: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                ForEach(0..<NoteStore.noteCount, id: \.self) { index in
+                    RibbonShape()
+                        .fill(Color(NoteColors.band(index)))
+                        .opacity(index == 0 ? 1 : 0.55)
+                        .frame(width: 5, height: index == 0 ? 20 : 13)
+                        .frame(maxWidth: .infinity, alignment: .top)
+                }
+            }
+            .frame(height: 20, alignment: .top)
+            VStack(alignment: .leading, spacing: 7) {
+                Capsule().frame(width: 62, height: 7).opacity(0.9)
+                    .padding(.bottom, 3)
+                Capsule().frame(width: 84, height: 3.5).opacity(0.45)
+                Capsule().frame(width: 70, height: 3.5).opacity(0.45)
+                Capsule().frame(width: 78, height: 3.5).opacity(0.45)
+            }
+            .foregroundStyle(Color("Ink"))
+            .padding(.top, 14)
+            .padding(.leading, 12)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 6)
+        .frame(width: 120, height: 190)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color(NoteColors.screen(0))))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Color.gray.opacity(0.35), lineWidth: 1))
+    }
 }
