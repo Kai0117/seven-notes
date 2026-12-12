@@ -21,7 +21,19 @@ struct SevenNotesApp: App {
             store.mirror = WidgetMirror()
         }
         let controller = EditorController(store: store)
-        let sync = CloudSync.isEnabled ? CloudSync(store: store) : nil
+        #if DEBUG
+            // 開発中の確認用：起動引数 -eraseCloudNotes を付けると、開発用 iCloud にある7枚の写しを消して閉じる。
+            // アプリを消して入れ直す前に使う（入れ直しても iCloud からメモが戻ってこないように）
+            let erasesCloud = ProcessInfo.processInfo.arguments.contains("-eraseCloudNotes")
+            if erasesCloud { CloudSync.eraseAndQuit() }
+            // 開発中の確認用：起動引数 -welcomeBack を付けると、前に開いたのを3日前として「おかえりなさい」を出す
+            if ProcessInfo.processInfo.arguments.contains("-welcomeBack") {
+                UserDefaults.standard.set(Date.now.addingTimeInterval(-3 * 24 * 60 * 60), forKey: Welcome.key)
+            }
+        #else
+            let erasesCloud = false
+        #endif
+        let sync = CloudSync.isEnabled && !erasesCloud ? CloudSync(store: store) : nil
         // 変換中の本文は書き換えないので、iCloud から届いた中身は変換が終わるまで待たせる
         sync?.isComposing = { [weak controller] index in controller?.isComposing(in: index) ?? false }
         controller.onIdle = { [weak sync] in sync?.editorBecameIdle() }

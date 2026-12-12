@@ -168,3 +168,37 @@ struct FormatEditorTests {
         #expect(item?.isEnabled == true)
     }
 }
+
+
+struct WelcomeTests {
+    private let calendar: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        return c
+    }()
+
+    private func date(_ day: Int, _ hour: Int) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))!
+    }
+
+    @Test func 二日以上あいたらおかえりなさい() {
+        #expect(Welcome.isReturning(last: date(7, 23), now: date(9, 1), calendar: calendar))
+        #expect(Welcome.isReturning(last: date(1, 12), now: date(11, 12), calendar: calendar))
+    }
+
+    @Test func 翌日までは出さない() {
+        #expect(!Welcome.isReturning(last: date(8, 9), now: date(8, 22), calendar: calendar))
+        #expect(!Welcome.isReturning(last: date(8, 1), now: date(9, 23), calendar: calendar))
+    }
+
+    @Test func 初めて開いたときは出さない() {
+        #expect(!Welcome.isReturning(last: nil, now: date(9, 9), calendar: calendar))
+    }
+
+    @Test func 開いた日を覚えて次は出さない() {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        defaults.set(date(1, 9), forKey: Welcome.key)
+        #expect(Welcome.check(defaults: defaults, now: date(5, 9)))
+        #expect(!Welcome.check(defaults: defaults, now: date(5, 10)))
+    }
+}
