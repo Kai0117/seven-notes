@@ -250,7 +250,9 @@ struct NoteColorsTests {
         for style in [UIUserInterfaceStyle.light, .dark] {
             let traits = UITraitCollection(userInterfaceStyle: style)
             let paper = UIColor(named: "Paper")!.resolvedColor(with: traits)
-            let backgrounds = [paper] + (0..<NoteStore.noteCount).map { NoteColors.screen($0).resolvedColor(with: traits) }
+            let backgrounds = [paper] + (0..<NoteStore.noteCount).flatMap {
+                [NoteColors.screen($0).resolvedColor(with: traits), NoteColors.card($0).resolvedColor(with: traits)]
+            }
             for background in backgrounds {
                 #expect(Self.contrast(Self.ink(NoteColors.secondaryOpacity, over: background, traits), background) >= 4.5)
                 #expect(Self.contrast(Self.ink(NoteColors.glyphOpacity, over: background, traits), background) >= 3)
@@ -275,6 +277,19 @@ struct NoteColorsTests {
         #expect(abs(r * 255 - (0xf5 * 0.9 + 0xd2 * 0.1)) < 1)
         #expect(abs(g * 255 - (0xf3 * 0.9 + 0x55 * 0.1)) < 1)
         #expect(abs(b * 255 - (0xee * 0.9 + 0x3a * 0.1)) < 1)
+    }
+
+    @Test func 暗いときはどの枚も黒い地に白い字() {
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        func hex(_ color: UIColor) -> [Int] {
+            var (r, g, b, a): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            color.resolvedColor(with: dark).getRed(&r, green: &g, blue: &b, alpha: &a)
+            return [r, g, b].map { Int(($0 * 255).rounded()) }
+        }
+        for index in 0..<NoteStore.noteCount {
+            #expect(hex(NoteColors.screen(index)) == [0, 0, 0])
+        }
+        #expect(hex(UIColor(named: "Ink")!) == [255, 255, 255])
     }
 }
 

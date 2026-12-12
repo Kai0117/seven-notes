@@ -457,7 +457,7 @@ private struct MiniNote: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(NoteColors.screen(2))))
+                .fill(Color(NoteColors.card(2))))
         .overlay(alignment: .topLeading) {
             // 開いている枚の色のカーソル
             Capsule().fill(Color(NoteColors.ribbon(2)))
@@ -647,7 +647,7 @@ private struct SampleCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(NoteColors.screen(index))))
+                .fill(Color(NoteColors.card(index))))
         .overlay(alignment: .trailing) {
             if showsChevron {
                 Image(systemName: "chevron.right")
@@ -690,7 +690,7 @@ private struct PinnedWidget: View {
             .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
             .background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(NoteColors.screen(note)))
+                    .fill(Color(NoteColors.card(note)))
                     .shadow(color: .black.opacity(0.12), radius: 10, y: 4))
             .overlay(alignment: .topLeading) {
                 RibbonShape()
