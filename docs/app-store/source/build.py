@@ -6,14 +6,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 # ページごとの、画像の表示幅（CSS の px、6.9 インチのとき）
 WIDTHS = {
-    "1": {"raw-note3.png": 1040},
-    "2": {"raw-note4-kb.png": 1180},
-    "3": {"raw-widget.png": 1180},
-    "4": {"raw-note2.png": 1180},
+    "concept": {"raw-guide-question.png": 1180},
+    "1": {"raw-guide-flood.png": 1180},
+    "2": {"raw-guide-measures.png": 1180},
+    "3": {"raw-guide-pin.png": 1180},
+    "4": {"raw-guide-template.png": 1180},
     "5": {"raw-menu.png": 1180},
     "6": {"sharecard.png": 840, "raw-sharesheet.png": 820},
-    "7": {"raw-note5.png": 1180},
-    "concept": {},
+    "7": {"raw-note2-dark.png": 1180},
+    "8": {"raw-note5.png": 1180},
 }
 TARGETS = [(1.0, (1320, 2868), ".."), (1206 / 1320, (1206, 2622), "../6.3")]
 build = os.path.join(HERE, "_build")
