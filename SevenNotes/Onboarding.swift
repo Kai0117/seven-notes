@@ -188,7 +188,7 @@ struct Onboarding: View {
                         }
                     }
                 }
-                .padding(.top, 40)
+                .padding(.top, 28)
                 .padding(.bottom, 20)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -278,7 +278,8 @@ enum Copy {
 
     /// 最初の1枚を選ぶ画面
     static let firstNoteTitle = "最初の1枚を、書いてみる。"
-    static let firstNoteBody = "型を選ぶと、1枚目に入ります。「〇〇」から書きはじめて、あとは自由に書きかえられます。"
+    // 「〇〇」の間で改行しないよう、間に改行しない印（U+2060）を入れる
+    static let firstNoteBody = "型を選ぶと、1枚目に入ります。「〇\u{2060}〇」から書きはじめて、あとは自由に書きかえられます。"
     static let blankButton = "白紙ではじめる"
 
     /// あふれる吹き出しのラベル
@@ -293,17 +294,12 @@ private struct GuidePage: View {
     let isCurrent: Bool
 
     var body: some View {
-        // 文字を大きくしていて絵と文が入りきらないときは、絵を外して文だけを縦に送れるようにする
+        // 入りきる形のうち、最初のものを使う
         ViewThatFits(in: .vertical) {
-            VStack(alignment: .leading, spacing: 0) {
-                illustration
-                    .frame(maxWidth: .infinity, minHeight: minIllustrationHeight, maxHeight: .infinity, alignment: .top)
-                    .clipped()
-                text
-                    .padding(.top, 20)
-                Spacer()
-                    .frame(height: 40)
-            }
+            layout(compact: false)
+            // 画面が低い端末（iPhone SE など）：絵を小さい形にし、余白も詰める
+            layout(compact: true)
+            // 文字を大きくしていて、それでも入りきらない：絵を外して文だけを縦に送れるようにする
             ScrollView {
                 text
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -312,6 +308,21 @@ private struct GuidePage: View {
             .scrollIndicators(.hidden)
         }
         .padding(.horizontal, 28)
+    }
+
+    private func layout(compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            illustration(compact: compact)
+                .frame(
+                    maxWidth: .infinity, minHeight: minIllustrationHeight(compact: compact), maxHeight: .infinity,
+                    alignment: .top
+                )
+                .clipped()
+            text
+                .padding(.top, compact ? 14 : 20)
+            Spacer()
+                .frame(height: compact ? 24 : 40)
+        }
     }
 
     private var text: some View {
@@ -336,29 +347,34 @@ private struct GuidePage: View {
         }
     }
 
-    /// 絵が欠けずに見える高さ。これが取れないときは、絵を外す
-    private var minIllustrationHeight: CGFloat {
+    /// 絵が欠けずに見える高さ。これが取れないときは、次の形（小さい絵 → 絵なし）にする
+    private func minIllustrationHeight(compact: Bool) -> CGFloat {
         switch Onboarding.pages[index] {
         case .flood: 220
-        case .measures: 360
+        // 3枚のメモは字の大きさが決まっているので、高さもほぼ決まっている（小さい形は紐の列のぶん低い）
+        case .measures: compact ? 320 : 370
         case .pin: 260
         case .ribbons: 180
         case .locked: 50
         }
     }
 
-    @ViewBuilder private var illustration: some View {
+    @ViewBuilder private func illustration(compact: Bool) -> some View {
         switch Onboarding.pages[index] {
         case .flood:
             AnswerFlood(isActive: isCurrent)
                 .padding(.horizontal, -28)  // 画面の端まで広げる
         case .measures:
             VStack(spacing: 0) {
-                GuideRibbons(kind: .all)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 2)
+                // 小さい形では紐の列を外す（3枚のメモにも紐の印がある）
+                if !compact {
+                    GuideRibbons(kind: .all)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 2)
+                        .padding(.bottom, 14)
+                }
                 SampleNotes(isActive: isCurrent)
-                    .padding(.top, 14)
+                    .padding(.top, compact ? 8 : 0)
             }
         case .pin:
             PinnedWidget(isActive: isCurrent)
