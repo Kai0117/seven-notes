@@ -196,6 +196,18 @@ struct OnboardingTests {
     }
 }
 
+// MARK: - 画面の明るさ
+
+struct AppearanceSettingTests {
+    @Test func 選んでいなければiPhoneに合わせ_ライトとダークはその色で固定する() {
+        #expect(AppearanceSetting(rawValue: UserDefaults(suiteName: UUID().uuidString)!.string(forKey: AppearanceSetting.key) ?? "") == nil)
+        #expect(AppearanceSetting.system.style == .unspecified)
+        #expect(AppearanceSetting.light.style == .light)
+        #expect(AppearanceSetting.dark.style == .dark)
+        #expect(AppearanceSetting.allCases.map(\.title) == ["iPhone に合わせる", "ライト", "ダーク"])
+    }
+}
+
 // MARK: - しおり紐の色
 
 struct NoteColorsTests {

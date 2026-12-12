@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @main
 struct SevenNotesApp: App {
@@ -7,6 +8,8 @@ struct SevenNotesApp: App {
     @State private var sync: CloudSync?
     /// 初めて開いたときの問いとガイドを、もう見たか
     @AppStorage(Onboarding.seenKey) private var hasSeenGuide = false
+    /// 画面の明るさ（iPhone に合わせる・ライト・ダーク）。紐の長押しメニューで選ぶ
+    @AppStorage(AppearanceSetting.key) private var appearance = AppearanceSetting.system
     // 単体テストの間は App Store に問い合わせない
     @State private var purchases = Purchases(
         startsListening: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil)
@@ -44,16 +47,55 @@ struct SevenNotesApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if hasSeenGuide {
-                ContentView(store: store, controller: controller, sync: sync, purchases: purchases)
-            } else {
-                // 書く画面はガイドを終えてから作る（そこで初めてカーソルが立ち、キーボードが出る）
-                // 型を選んでいれば、1枚目に入れてから書く画面に替える
-                Onboarding { template in
-                    if let template { controller.begin(with: template) }
-                    hasSeenGuide = true
+            Group {
+                if hasSeenGuide {
+                    ContentView(store: store, controller: controller, sync: sync, purchases: purchases)
+                } else {
+                    // 書く画面はガイドを終えてから作る（そこで初めてカーソルが立ち、キーボードが出る）
+                    // 型を選んでいれば、1枚目に入れてから書く画面に替える
+                    Onboarding { template in
+                        if let template { controller.begin(with: template) }
+                        hasSeenGuide = true
+                    }
                 }
             }
+            .onChange(of: appearance, initial: true) { _, setting in setting.apply() }
+        }
+    }
+}
+
+/// 画面の明るさ。何も選んでいなければ iPhone の設定（外観）に合わせる。
+///
+/// 窓ごと切り替える（SwiftUI の画面も、本文の UIKit の欄も、出てくるシートやキーボードも一緒に変わる）。
+/// ウィジェットは iPhone の設定に合わせたまま。
+enum AppearanceSetting: String, CaseIterable, Identifiable {
+    case system, light, dark
+
+    /// UserDefaults のキー
+    static let key = "appearance"
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .system: "iPhone に合わせる"
+        case .light: "ライト"
+        case .dark: "ダーク"
+        }
+    }
+
+    var style: UIUserInterfaceStyle {
+        switch self {
+        case .system: .unspecified
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+
+    /// 開いているすべての窓に当てる
+    func apply() {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.overrideUserInterfaceStyle = style }
         }
     }
 }
