@@ -4,7 +4,7 @@ import UIKit
 /// 初めて開いたときだけ出す、問い1つと短いガイド（6枚）と、最初の1枚の型選び。
 ///
 /// - 問いは投げかけるだけで、答えは求めない（はい・いいえのボタンは置かない）。「次へ」でガイドへ進む。
-/// - ガイドは「AIの答えがあふれる → ものさしは7枚だけ → 大事なメモはピン留め → しおり紐 → ダークモード → はじめは3枚から」。
+/// - ガイドは「書いても埋もれて見返さない → だから7枚だけ → 大事な1枚はホーム画面に → しおり紐 → ダークモード → はじめは3枚から」。
 /// - 最後に「最初の1枚」の型を選ぶ（または白紙ではじめる）と終わる。終えたかどうかだけを端末に覚える（`seenKey`）。
 ///   選んだ型は、書く画面を作る前に1枚目に入れる（`EditorController.begin(with:)`）。
 /// - 書く画面（本文の欄）とは別の画面なので、日本語の変換まわりには関わらない。
@@ -15,9 +15,9 @@ struct Onboarding: View {
 
     /// ガイドの各枚に出す絵
     enum Page: Equatable {
-        /// AI の答えの吹き出しが、次々に積もってあふれる
-        case flood
-        /// 吹き出しが紐に吸いこまれ、3枚のメモ（ものさし）だけが残る
+        /// 「これはいいな！」と書いたメモが、あとから書いたメモに埋もれていく
+        case pile
+        /// たまったメモが紐に吸いこまれ、3枚のメモだけが残る
         case measures
         /// 大事な1枚を、ウィジェットでホーム画面にピン留めする
         case pin
@@ -29,7 +29,7 @@ struct Onboarding: View {
         case locked
     }
 
-    static let pages: [Page] = [.flood, .measures, .pin, .ribbons, .appearance, .locked]
+    static let pages: [Page] = [.pile, .measures, .pin, .ribbons, .appearance, .locked]
     static var pageCount: Int { pages.count }
 
     /// もうメモを書いている人（前の版から上げた人など）には出さない
@@ -92,24 +92,12 @@ struct Onboarding: View {
     }
 
     private var questionText: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(Copy.question)
-                .font(Font(Self.questionFont))
-                .lineSpacing(6)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(Copy.worries, id: \.self) { worry in
-                    Text("「\(worry)」")
-                        .font(.body)
-                        .lineSpacing(4)
-                        .foregroundStyle(Color("Ink").opacity(0.75))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.top, 26)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        Text(Copy.question)
+            .font(Font(Self.questionFont))
+            .lineSpacing(6)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: ガイド
@@ -175,11 +163,11 @@ struct Onboarding: View {
                             } label: {
                                 SampleCard(
                                     index: index, title: template.name, text: template.body,
-                                    note: template.answers, showsChevron: true)
+                                    note: template.kind, showsChevron: true)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(template.name)の型で書きはじめる")
-                            .accessibilityHint(template.answers)
+                            .accessibilityHint(template.kind)
                             .accessibilityIdentifier("template-\(template.id)")
                         }
                     }
@@ -235,43 +223,36 @@ struct Onboarding: View {
 
 /// 画面の言葉。差し替えやすいよう、ここに集めておく。
 enum Copy {
-    static let question = "AIを使っていて、\nこんなモヤモヤ\nありませんか？"
+    static let question = "1週間前に書いたメモを\n覚えていますか？"
 
-    /// 問いの下に並べる、よくあるモヤモヤ
-    static let worries = [
-        "あれ、なんか思ってたのと違う",
-        "マネージャーのOKの理由が、\n明確にわからない",
-        "AIと話したのに、考えが頭に残らない",
-    ]
-
-    /// 「ものさしは、7枚だけ」の枚に添える一言
-    static let lead = "ここは、AIの入っていないメモです。"
+    /// 「だから、7枚だけ」の枚に添える一言
+    static let lead = "これは、超忘れっぽい人のためのメモです。"
     /// 一言を添える枚
     static let leadPage = 1
 
     static let titles = [
-        "AIの答えは、いくらでも出る。",
-        "ものさし（メモ）は、\nたった7枚だけ。",
-        "大事なメモは、\nホームにピン留め。",
+        "書いても、埋もれて、\n見返さない。",
+        "だから、書けるのは\nたった7枚だけ。",
+        "大事な1枚は、\nホーム画面に。",
         "しおり紐で、切り替える。",
         "夜は、ダークモードで。",
         "はじめは、3枚から。",
     ]
 
     static let bodies = [
-        "でも、どれを選ぶかの「ものさし」は、まだ自分の中にありません。だから「なんか違う」が起きます。",
-        "AIに聞く前に、自分の基準を書いておく。8枚目は作れないので、本当に大事なことだけが残ります。",
-        "いちばん大事な1枚は、ウィジェットでホーム画面に。開かなくても、毎日目に入ります。",
+        "「これはいいな」と思って書いたメモも、次の日、その次の日と書くうちに、下のほうへ。探さないと、もう出てきません。",
+        "8枚目は作れません。7枚だけなら埋もれないので、何を書いたか覚えていられます。新しく書きたくなったら、今の7枚を見直すときです。",
+        "ウィジェットにしておけば、開かなくても毎日目に入ります。ふと見て、思い出せます。",
         "紐を押すと、その1枚が開きます。長押しで、コピー・共有・消す。1行目は、大きな字のタイトルになります。",
         "キーボードの上の ◐ で、ライトとダークを切り替えられます。ダークは、黒い地に白い字。iPhone の設定に合わせることもできます。",
         "少ない枚数で、何を残すかを選ぶところから。足りなくなったら、一度の購入で4〜7枚目も開きます。メモは iCloud に残るので、機種を変えてもそのままです。",
     ]
 
-    /// 「ものさしは、7枚だけ」の絵に出す3枚。問いの3つのモヤモヤに1枚ずつ答える
-    static let samples: [(title: String, body: String, answers: String)] = [
-        ("採用ページで大事なこと", "1. 1日の仕事の流れが想像できる\n2. 大変なことも先に書く\n3. 現場の言葉で書く", "思ってたのと違う →"),
-        ("マネージャーが企画書を見る基準", "・1行目に結論\n・数字に出どころ\n・来週なにをするか", "OKの理由 →"),
-        ("副業を始めるかどうか", "一見、収入の話だが、実際には夜を手放す話。\n結論：3か月は残業を減らすのが先。", "考えが残らない →"),
+    /// 「だから、7枚だけ」の絵に出す3枚。右上に、どんなメモかを添える
+    static let samples: [(title: String, body: String, kind: String)] = [
+        ("採用ページで大事なこと", "1. 1日の仕事の流れが想像できる\n2. 大変なことも先に書く\n3. 現場の言葉で書く", "よく考えること"),
+        ("マネージャーが企画書を見る基準", "・1行目に結論\n・数字に出どころ\n・来週なにをするか", "大事な基準"),
+        ("副業を始めるかどうか", "一見、収入の話だが、実際には夜を手放す話。\n結論：3か月は残業を減らすのが先。", "考えの整理"),
     ]
 
     /// 最初の1枚を選ぶ画面
@@ -280,9 +261,11 @@ enum Copy {
     static let firstNoteBody = "型を選ぶと、1枚目に入ります。「〇\u{2060}〇」から書きはじめて、あとは自由に書きかえられます。"
     static let blankButton = "白紙ではじめる"
 
-    /// あふれる吹き出しのラベル
-    static let floodLabels = ["AIの答え", "案その3", "別の視点では", "まとめると", "ほかにも", "補足", "案その7", "結論として", "一方で", "さらに"]
-    static let floodCount = "+128件"
+    /// はじめに書いた、埋もれていくメモ
+    static let buriedMemo = "これはいいな！"
+    /// あとから積もるメモのラベル
+    static let pileLabels = ["会議のメモ", "買い物リスト", "読みたい本", "行きたい店", "あとで調べる", "やること", "アイデア", "聞いた話", "週末の予定", "レシピ"]
+    static let pileCount = "+128枚"
 }
 
 /// ガイドの1枚：上に絵、下に見出しと短い文。
@@ -348,7 +331,7 @@ private struct GuidePage: View {
     /// 絵が欠けずに見える高さ。これが取れないときは、次の形（小さい絵 → 絵なし）にする
     private func minIllustrationHeight(compact: Bool) -> CGFloat {
         switch Onboarding.pages[index] {
-        case .flood: 220
+        case .pile: 220
         // 3枚のメモは字の大きさが決まっているので、高さもほぼ決まっている（小さい形は紐の列のぶん低い）
         case .measures: compact ? 320 : 370
         case .pin: 260
@@ -360,8 +343,8 @@ private struct GuidePage: View {
 
     @ViewBuilder private func illustration(compact: Bool) -> some View {
         switch Onboarding.pages[index] {
-        case .flood:
-            AnswerFlood(isActive: isCurrent)
+        case .pile:
+            MemoPile(isActive: isCurrent)
                 .padding(.horizontal, -28)  // 画面の端まで広げる
         case .measures:
             VStack(spacing: 0) {
@@ -472,7 +455,7 @@ private struct MiniNote: View {
 
 // MARK: - ガイドの絵（動きつき）
 
-/// 吹き出しを散らす位置。毎回同じ並びになるよう、決まった数列から作る
+/// メモを散らす位置。毎回同じ並びになるよう、決まった数列から作る
 private struct Scatter {
     let x: CGFloat  // 0〜1（幅に対する割合）
     let y: CGFloat  // 0〜1（高さに対する割合）
@@ -491,8 +474,8 @@ private struct Scatter {
     }
 }
 
-/// AI の答えに見立てた吹き出し（文字は線で表す）
-private struct AnswerBubble: View {
+/// 書きためたメモの1枚（文字は線で表す）
+private struct MemoSlip: View {
     let label: String
     let lines: Int
 
@@ -512,43 +495,65 @@ private struct AnswerBubble: View {
         .padding(12)
         .frame(width: 150, alignment: .leading)
         .background(
-            UnevenRoundedRectangle(
-                topLeadingRadius: 16, bottomLeadingRadius: 4, bottomTrailingRadius: 16,
-                topTrailingRadius: 16, style: .continuous
-            )
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
             .fill(Color(uiColor: .secondarySystemGroupedBackground))  // 明るいときは白、暗いときは紙より少し明るい灰
             .shadow(color: .black.opacity(0.1), radius: 4, y: 2))
     }
 }
 
-/// 1枚目：AI の答えが次々に積もって、画面からあふれる
-private struct AnswerFlood: View {
+/// 埋もれていく、はじめの1枚。見失わないよう、紐の赤で塗る
+private struct BuriedMemo: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text(Copy.buriedMemo)
+                .font(.system(size: 19, weight: .bold))
+                .foregroundStyle(.white)
+            Capsule().fill(.white.opacity(0.45)).frame(width: 150, height: 5)
+            Capsule().fill(.white.opacity(0.45)).frame(width: 110, height: 5)
+        }
+        .padding(18)
+        .frame(width: 210, height: 130, alignment: .topLeading)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(NoteColors.ribbon(0)))
+                .shadow(color: .black.opacity(0.15), radius: 6, y: 3))
+        .rotationEffect(.degrees(-3))
+    }
+}
+
+/// 1枚目：はじめに書いた1枚が、あとから書いたメモに次々と埋もれていく
+private struct MemoPile: View {
     let isActive: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
-    private static let bubbles = Scatter.make(count: 26)
+    /// 「これはいいな！」の字の真上に来る1枚（16番目）だけは外し、半分埋もれて見えるようにする
+    private static let slips = Scatter.make(count: 26).enumerated().filter { $0.offset != 16 }.map(\.element)
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
-                ForEach(Self.bubbles.indices, id: \.self) { i in
-                    let b = Self.bubbles[i]
-                    AnswerBubble(label: Copy.floodLabels[i % Copy.floodLabels.count], lines: b.lines)
+                BuriedMemo()
+                    .position(x: geo.size.width * 0.5, y: geo.size.height * 0.475)
+                    .opacity(shown ? 1 : 0)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: shown)
+                ForEach(Self.slips.indices, id: \.self) { i in
+                    let b = Self.slips[i]
+                    MemoSlip(label: Copy.pileLabels[i % Copy.pileLabels.count], lines: b.lines)
                         .rotationEffect(.degrees(b.angle))
                         .position(x: -20 + b.x * (geo.size.width + 40), y: 40 + b.y * (geo.size.height - 40))
                         .opacity(shown ? 1 : 0)
                         .scaleEffect(shown ? 1 : 0.7)
-                        .animation(reduceMotion ? nil : .spring(duration: 0.45).delay(Double(i) * 0.05), value: shown)
+                        .animation(reduceMotion ? nil : .spring(duration: 0.45).delay(0.8 + Double(i) * 0.07), value: shown)
                 }
-                Text(Copy.floodCount)
+                Text(Copy.pileCount)
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(Color("Paper"))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 5)
                     .background(Capsule().fill(Color("Ink")))
-                    .position(x: geo.size.width - 60, y: 16)
+                    .position(x: geo.size.width - 72, y: 16)  // 右の余白で切れない位置
                     .opacity(shown ? 1 : 0)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.3).delay(1.0), value: shown)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.3).delay(2.6), value: shown)
             }
         }
         .mask(LinearGradient(stops: [.init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
@@ -560,11 +565,11 @@ private struct AnswerFlood: View {
     }
 }
 
-/// 2枚目：あふれていた吹き出しが紐に吸いこまれ、3枚のメモ（ものさし）だけが残る
+/// 2枚目：たまっていたメモが紐に吸いこまれ、3枚のメモだけが残る
 private struct SampleNotes: View {
     let isActive: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// 0：吹き出しが散らばっている　1：吸いこまれてメモが出た
+    /// 0：メモが散らばっている　1：吸いこまれてメモが出た
     @State private var settled = false
     private static let ghosts = Scatter.make(count: 9, seed: 11)
 
@@ -578,12 +583,12 @@ private struct SampleNotes: View {
                         .animation(reduceMotion ? nil : .spring(duration: 0.5).delay(0.45 + Double(i) * 0.1), value: settled)
                 }
             }
-            // 吸いこまれていく吹き出し（動きを減らす設定のときは出さない）
+            // 吸いこまれていくメモ（動きを減らす設定のときは出さない）
             if !reduceMotion {
                 GeometryReader { geo in
                     ForEach(Self.ghosts.indices, id: \.self) { i in
                         let g = Self.ghosts[i]
-                        AnswerBubble(label: Copy.floodLabels[i % Copy.floodLabels.count], lines: g.lines)
+                        MemoSlip(label: Copy.pileLabels[i % Copy.pileLabels.count], lines: g.lines)
                             .rotationEffect(.degrees(g.angle))
                             .scaleEffect(settled ? 0.05 : 0.8)
                             .position(
@@ -608,7 +613,7 @@ private struct SampleCard: View {
     let index: Int
     let title: String
     let text: String
-    /// 右上に小さく添える、どのモヤモヤに答えるか
+    /// 右上に小さく添える、どんなメモか
     let note: String
     /// 押せる札として、右に「>」を出す
     var showsChevron = false
@@ -621,10 +626,10 @@ private struct SampleCard: View {
         self.showsChevron = showsChevron
     }
 
-    /// 「ものさしは、7枚だけ」の絵に出す見本
+    /// 「だから、7枚だけ」の絵に出す見本
     init(index: Int) {
         let sample = Copy.samples[index]
-        self.init(index: index, title: sample.title, text: sample.body, note: sample.answers)
+        self.init(index: index, title: sample.title, text: sample.body, note: sample.kind)
     }
 
     var body: some View {
@@ -734,7 +739,7 @@ private struct PinnedWidget: View {
     }
 }
 
-/// 初回ガイドの最後に選ぶ、最初の1枚の型。問いの3つのモヤモヤに1つずつ答える。
+/// 初回ガイドの最後に選ぶ、最初の1枚の型。
 ///
 /// 選ぶと1枚目にそのまま入り、タイトルの「〇〇」を選んだ状態で書く画面が開く（打てば置きかわる）。
 /// 入れたあとは普通のメモと同じで、書きかえも消去もできる。
@@ -742,8 +747,8 @@ nonisolated struct FirstNoteTemplate: Equatable, Identifiable {
     let id: String
     /// 型の名前。1枚目のタイトル（1行目）になる
     let name: String
-    /// どのモヤモヤに答えるか（札の右上に添える）
-    let answers: String
+    /// どんなメモか（札の右上に添える）
+    let kind: String
     /// 札に見せる本文。タイトルの下にそのまま入る
     let body: String
 
@@ -758,13 +763,13 @@ nonisolated struct FirstNoteTemplate: Equatable, Identifiable {
 
     static let all = [
         FirstNoteTemplate(
-            id: "conditions", name: "AIの出力の「良い」の条件", answers: "思ってたのと違う",
+            id: "conditions", name: "AIの出力の「良い」の条件", kind: "よく考えること",
             body: "〇〇で大事なこと\n1. \n2. \n3. \n・外したもの："),
         FirstNoteTemplate(
-            id: "yardstick", name: "相手のものさし", answers: "OKの理由",
+            id: "yardstick", name: "相手のものさし", kind: "大事な基準",
             body: "〇〇さんが見ている基準\n・\n・\n・"),
         FirstNoteTemplate(
-            id: "decision", name: "いまの結論", answers: "考えが残らない",
+            id: "decision", name: "いまの結論", kind: "考えの整理",
             body: "〇〇をどうするか\n結論：\n理由：\n・次にやること："),
     ]
 }
