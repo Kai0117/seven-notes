@@ -15,7 +15,7 @@ figcaption{font-size:13px;margin-top:10px;color:#444}
 <div class="tabs"><button class="on" data-d=".">6.9 インチ（1320×2868）</button><button data-d="6.3">6.3 インチ（1206×2622）</button></div>
 <div class="row" id="row"></div><div id="lb"><img></div>
 <script>
-const shots=[["concept","1. 答えより先に、ものさしを。"],["1","2. AIの答えは、無限に出てくる。"],["2","3. ものさし（メモ）は、7枚だけ。"],["3","4. いちばん大事な1枚は、ホームに。"],["4","5. 最初の1枚は、型から書ける。"],["5","6. 7枚を、1枚の画像に。"],["6","7. 夜は、黒い地に白い字。"]];
+const shots=[["concept","1. 超忘れっぽい人のためのメモ。"],["1","2. メモは、埋もれて忘れてしまう。"],["2","3. メモは、7枚だけ。"],["3","4. いちばん大事な1枚は、ホームに。"],["4","5. 最初の1枚は、型から書ける。"],["5","6. 7枚を、1枚の画像に。"],["6","7. 夜は、黒い地に白い字。"]];
 function show(d){row.innerHTML=shots.map(([f,c])=>`<figure><img src="${d}/${f}.png"><figcaption>${c}<br>${f}.png</figcaption></figure>`).join("")}
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));show(b.dataset.d)});
 show(".");

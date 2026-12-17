@@ -159,15 +159,15 @@ struct OnboardingTests {
         #expect(Copy.leadPage < Onboarding.pageCount)
     }
 
-    @Test func 問いの3つのモヤモヤに見本のメモが1枚ずつ答える() {
-        #expect(Copy.worries.count == 3)
-        #expect(Copy.samples.count == Copy.worries.count)
+    @Test func 問いは1つだけで_見本のメモは型と同じ3種類ある() {
+        #expect(Copy.question.filter { $0 == "？" }.count == 1)
+        #expect(Copy.samples.map(\.kind) == FirstNoteTemplate.all.map(\.kind))
         // 見本のメモは紐の色（7色）で塗るので、7枚を超えない
         #expect(Copy.samples.count <= NoteStore.noteCount)
     }
 
-    @Test func 最初の1枚の型は3つのモヤモヤに1つずつ答え_札に見えているとおりに入る() {
-        #expect(FirstNoteTemplate.all.count == Copy.worries.count)
+    @Test func 最初の1枚の型は3つあり_札に見えているとおりに入る() {
+        #expect(FirstNoteTemplate.all.count == 3)
         #expect(Set(FirstNoteTemplate.all.map(\.id)).count == FirstNoteTemplate.all.count)
         for template in FirstNoteTemplate.all {
             let text = template.text as NSString
